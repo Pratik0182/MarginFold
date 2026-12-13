@@ -1,0 +1,13 @@
+language: en-US
+reviews:
+  auto_review:
+    enabled: true
+    drafts: true
+  path_filters:
+    - "!Branch-Lite/vendor/**"
+    - "!Branch-Lite/fonts/**"
+  path_instructions:
+    - path: "Branch-Lite/content.js"
+      instructions: "Check nested selection offsets, stale tabs, draft preservation, rendering safety and cleanup on navigation."
+    - path: "Branch-Lite/worker.js"
+      instructions: "Review concurrent saves, legacy data preservation, context privacy, cancellation, rate limits and retry behavior."

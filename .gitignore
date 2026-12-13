@@ -1,0 +1,9 @@
+node_modules/
+*.gguf
+*.zip
+*.sqlite*
+.env
+.env.*
+/Branch/
+/offline-runtime-backup/
+/preview*.png
