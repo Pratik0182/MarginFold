@@ -1,0 +1,239 @@
+﻿<!doctype html><meta charset=utf-8>
+<main style="padding:400px 0 2000px">
+<div data-message-author-role=user>Original prompt</div>
+<div data-message-author-role=assistant data-message-id=a>Same. <strong>Same.</strong></div>
+</main>
+<form id="mainForm"><textarea id="prompt-textarea">Unsent draft</textarea><button data-testid="send-button">Send</button></form>
+<div role="toolbar"><button id="native">Ask in side chat</button></div>
+<aside aria-label="Side chat" hidden></aside>
+<output>RUNNING</output>
+<script>
+let wrong=0
+let panelRoot
+const attach=Element.prototype.attachShadow
+Element.prototype.attachShadow=function(options) {
+ const shadow=attach.call(this,options)
+ if(this.localName==='branch-panel') panelRoot=shadow
+ return shadow
+}
+window.open=()=>wrong++
+document.querySelector('#mainForm').onsubmit=e=>{e.preventDefault(); wrong++}
+document.querySelector('#native').onclick=()=>wrong++
+window.onerror=m=>document.querySelector('output').textContent+=m; window.onunhandledrejection=e=>document.querySelector('output').textContent+=e.reason; history.replaceState(null,'','#test')
+ let db={}, calls=[], copied=[], receive; Object.defineProperty(navigator,"clipboard",{value:{writeText:async t=>copied.push(t)}})
+ const pendingReplies=new Map()
+window.chrome={storage:{local:{get:async()=>db,set:async v=>Object.assign(db,v)}},runtime:{
+ onMessage:{addListener(fn){receive=fn}},
+ sendMessage:async()=>({used:3,records:[{at:Date.now(),outcome:"Answered",tokens:678,route:"quick",ms:720}],limit:15,reset:Date.now()+600000,model:'quick',routes:[{id:'quick',label:'Qwen',used:1,limit:20},{id:'lite',label:'SmolLM2',used:3,limit:45}]}),
+ connect(){
+  let callback
+  return {
+    onMessage:{addListener(fn){callback=fn}}, onDisconnect:{addListener(){}},disconnect(){},
+    postMessage(v){
+      v.prompt=JSON.stringify(v)
+      calls.push(v)
+      if(v.question.startsWith('Parallel ')){
+        pendingReplies.set(v.question,()=>{callback({chunk:'Result '+v.question});callback({done:true})})
+        return
+      }
+      if(v.question.endsWith('Stop this')) return
+      if(v.question.endsWith('Retry this')) return callback({error:'Backend offline'})
+      callback({route:'quick',actualModel:'test model'})
+      callback({chunk:'Answer '})
+      callback({chunk:String(calls.length)})
+      callback({done:true})
+    }
+  }
+ }
+}}
+</script>
+
+<script src="Branch-Lite/vendor/markdown-it.min.js"></script>
+<script src="Branch-Lite/vendor/katex.min.js"></script>
+<script src="fixture-worker.js"></script>
+<script src="Branch-Lite/worker.js"></script>
+<script>chrome.runtime.onMessage=messages</script>
+<script src="Branch-Lite/content.js"></script>
+<script>
+(async()=>{
+ const wait=()=>new Promise(r=>setTimeout(r,100))
+ await wait()
+ scrollTo(0,200)
+ const y=scrollY
+ const root=panelRoot
+ const find=s=>s==='textarea' ? root.querySelector('#composer iframe')?.contentDocument.querySelector(s) :
+   s==='#title' ? root.querySelector('#tools iframe')?.contentDocument.querySelector(s) : root.querySelector(s)
+ function check(v,msg){if(!v)throw Error(msg)}
+ async function ask(q){
+ check(!find('#share'),'no context checkbox')
+ find('textarea').value=q
+ find('form').requestSubmit()
+ for(let i=0;i<60 && !find('textarea');i++) await wait()
+ }
+ for(const node of [document.querySelector('strong'),document.querySelector('main div:last-child').firstChild]){
+ root.activeElement?.blur(); const range=new Range(); range.selectNodeContents(node); getSelection().removeAllRanges(); getSelection().addRange(range)
+ document.dispatchEvent(new Event('selectionchange'))
+ await wait()
+ check(!find('#reply').hidden,'missing reply '+getSelection()); find('#reply').click()
+ await ask('Why?')
+ }
+ check(calls[0].model==='quick','automatic route')
+ check(!find('#meter') && !find('#usage'),'usage removed')
+ check(find('#tools').hidden,'actions hidden')
+ find('#route').value='lite'
+ find('#route').dispatchEvent(new Event('change'))
+ check(calls[0].prompt.includes('Original prompt'),'context')
+ check(calls[1].prompt.includes('Original prompt'),'context default')
+ check(!calls[1].prompt.includes('Answer 1'),'sibling leak '+JSON.stringify(calls))
+ check(findAll().length===2,'two branches')
+ find('.topic[aria-expanded=true]').nextElementSibling.click()
+ find('#pin').click()
+ check(findAll()[0].textContent.includes('★'),'pin first')
+ find('.topic[aria-expanded=true]').nextElementSibling.click()
+ find('#pin').click()
+ check(!!find('.copy'),'copy button')
+ function findAll(){return root.querySelectorAll('.topic')}
+ findAll()[0].click()
+ check(root.textContent.includes('Answer 1'),'switch')
+ await ask('More')
+ check(calls[2].model==='lite','pinned route')
+ check(calls[2].prompt.includes('Answer 1'),'history')
+ findAll()[0].click()
+ await new Promise(resolve=>setTimeout(resolve,220))
+ check(!find('textarea'),'collapse')
+ const el=document.querySelector('strong'), rect=el.getBoundingClientRect()
+ el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.x+2,clientY:rect.y+2}))
+ check(root.textContent.includes('Answer 1') && root.textContent.includes('Answer 3'),'reopen highlight')
+ check(scrollY===y,'moved')
+ check(CSS.highlights.get('branch-quotes').size===2,'anchors')
+ check(Object.keys(db).length>0,'saved')
+ check(!copied.length,'clipboard touched')
+ for (let n=0;n<2;n++){
+   const answer=root.querySelector('.assistant')
+   const sub=new Range()
+   sub.selectNodeContents(answer)
+   getSelection().removeAllRanges()
+   getSelection().addRange(sub)
+   document.dispatchEvent(new Event('selectionchange'))
+   await wait()
+   check(!find('#reply').hidden,'no nested reply')
+   find('#reply').click()
+   await ask('level '+n)
+ }
+ check(calls[4].prompt.includes('Answer 4') && calls[4].prompt.includes('Answer 1') && !calls[4].prompt.includes('Answer 2'),'ancestor path')
+ check(Object.values(db)[0].length===4,'nested storage')
+ findAll()[0].click()
+ check(find('mark'),'missing child highlight')
+ const folds=root.querySelectorAll('.fold')
+ check(folds.length===2,'two independent subtree controls')
+ check(getComputedStyle(find('.children .node'),'::after').borderBottomWidth==='1px','connector')
+ folds[1].click()
+ folds[0].click()
+ folds[0].click()
+ check(folds[1].getAttribute('aria-expanded')==='false' && find('.children .children').inert,'nested collapse preserved')
+ check(!find('.children').inert && find('textarea'),'parent remains usable')
+ find('mark').click()
+ check(find('.children .children').inert,'fold persists after render')
+ check(root.textContent.includes('Answer 4'),'reopen child')
+ const turn=document.createElement('article')
+ turn.innerHTML='<p>Chromatography is <b>used to separate</b> a mixture.</p>'
+ document.querySelector('main').append(turn)
+ const range=new Range()
+ range.setStart(turn.querySelector('b').firstChild,5)
+ range.setEnd(turn.querySelector('p').lastChild,10)
+ getSelection().removeAllRanges()
+ getSelection().addRange(range)
+ await wait()
+ check(!find('#reply').hidden,'missing reply on unmarked article')
+ document.dispatchEvent(new Event('scroll'))
+ await wait()
+ check(!find('#reply').hidden && find('#reply').getBoundingClientRect().width,'hidden after scroll')
+ find('#reply').hidden=true
+ receive({reply:true})
+ check(find('.topic[aria-expanded=true] span').textContent==='to separate a mixture','wrong quote')
+ const main=document.querySelector('main')
+ main.innerHTML='<div>Explain chromatography</div><section><h3>Types of chromatography</h3><p>Paper chromatography uses paper.</p></section><aside>PRIVATE</aside><div contenteditable="true">DRAFT</div><button>MENU</button><div hidden>HIDDEN</div>'
+ range.selectNodeContents(main.querySelector('h3'))
+ getSelection().removeAllRanges()
+ getSelection().addRange(range)
+ await wait()
+ receive({reply:true})
+ const before=calls.length
+ await ask('explain this in short')
+ check(calls.length===before+1,'Ask blocked on unmarked conversation')
+ const prompt=calls.at(-1).prompt
+ check(prompt.includes('Explain chromatography') && prompt.includes('Paper chromatography uses paper.'),'missing surrounding context')
+ check(!/PRIVATE|DRAFT|MENU|HIDDEN/.test(prompt),'unrelated UI sent')
+ main.replaceChildren()
+ await ask('What about TLC?')
+ check(calls.at(-1).prompt.includes('What about TLC?') && calls.at(-1).prompt.includes('Types of chromatography'),'missing quote fallback')
+ const count=findAll().length
+ find('#new').click()
+ check(findAll().length===count+1,'add branch')
+ find('.topic[aria-expanded=true]').nextElementSibling.click()
+ find('#rename').click()
+ find('#title').value='Exam prep'
+ find('#tools form').requestSubmit()
+ check(root.textContent.includes('Exam prep'),'rename')
+ find('.topic[aria-expanded=true]').nextElementSibling.click()
+ find('#delete').click()
+ find('#cancel').click()
+ check(findAll().length===count+1,'cancel deletion')
+ find('.topic[aria-expanded=true]').nextElementSibling.click()
+ find('#delete').click()
+ find('#confirm').click()
+ check(findAll().length===count,'delete')
+ findAll()[0].click()
+ find('.topic[aria-expanded=true]').nextElementSibling.click()
+ find('#delete').click()
+ find('#confirm').click()
+ await wait()
+ check(findAll().length===count-3 && Object.values(db)[0].length===count-3,'delete subtree') 
+ find('#new').click()
+ find('textarea').value='Stop this'
+ find('form').requestSubmit()
+ await wait()
+ find('#stop').click()
+ await wait()
+ check(find('textarea').value==='Stop this','cancel lost question')
+ await ask('Retry this')
+ check(find('textarea').value==='Retry this' && find('.error').textContent.includes('offline'),'lost failed question')
+ for(const q of ['Parallel A','Parallel B']){
+   find('#new').click()
+   find('textarea').value=q
+   find('#composer form').requestSubmit()
+   await wait()
+ }
+ check(pendingReplies.size===2,'parallel requests blocked')
+ pendingReplies.get('Parallel B')()
+ await wait()
+ check(find('.assistant').textContent.includes('Result Parallel B'),'second reply lost')
+ const editor=find('textarea')
+ editor.value='Draft while A finishes'
+ editor.dispatchEvent(new Event('input'))
+ pendingReplies.get('Parallel A')()
+ await wait()
+ check(editor===find('textarea') && editor.value==='Draft while A finishes','other reply replaced editor')
+ check(Object.values(db)[0].some(b=>b.history[1]?.content==='Result Parallel A'),'first reply lost')
+ check(!document.querySelector('branch-panel').shadowRoot,'branch UI accessible to page scripts')
+ check(!wrong && document.querySelector('#prompt-textarea').value==='Unsent draft','main chat changed or tab requested')
+ document.querySelector('output').textContent='PASS'
+})().catch(e=>document.querySelector('output').textContent='FAIL '+e)
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
