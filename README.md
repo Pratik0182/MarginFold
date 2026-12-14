@@ -33,3 +33,5 @@ MarginFold stores branch history and drafts in your browser. When you click **As
 
 - [Report a bug](https://github.com/Pratik0182/MarginFold/issues) with your browser version, extension version, and steps to reproduce.
 - [Develop, test, or package the extension](docs/development.md).
+
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
