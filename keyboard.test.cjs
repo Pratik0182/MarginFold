@@ -185,6 +185,13 @@ async function test(){
   await snap('light')
  }
  console.log('PASS click, trusted keystrokes, multiline, submit once, original draft preserved')
+ await call('Page.navigate',{url:pathToFileURL('keyboard.html').href+'?tree'})
+ for(let n=0;n<40;n++){
+  await sleep(100)
+  if(await evaluate("typeof panel!=='undefined' && panel && Object.keys(demo).length && !panel.querySelector('#rail').hidden")) break
+ }
+ await evaluate("panel.querySelector('#toggle').click()")
+ assert.ok(await evaluate("panel.querySelectorAll('.topic').length>0 && !panel.activeElement?.matches('iframe')"))
  await evaluate(`(()=>{
    panel.querySelector('#close').click()
    window.failures=[]
