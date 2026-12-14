@@ -25,7 +25,8 @@
   #selectionBar,#rail,aside{position:fixed;z-index:2147483647;box-shadow:0 8px 35px #001c2230}
   #reply,form button{background:#106951;color:white}
   #reply:hover,form button:hover{background:#074f40}
-  #rail{right:10px;top:18%;display:grid;gap:5px;padding:5px;border:1px solid var(--line);border-radius:26px;background:var(--paper)}
+  :host{--sidebar-top:68px;--header-top-padding:12px}
+  #rail{right:10px;top:calc(var(--sidebar-top) + var(--header-top-padding) - 7px);display:grid;gap:5px;padding:5px;border:1px solid var(--line);border-radius:26px;background:var(--paper)}
   #rail button{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%}
   #rail button{position:relative}
   #rail button::after{content:attr(aria-label);position:absolute;right:calc(100% + 12px);white-space:nowrap;background:var(--paper);border:1px solid var(--line);padding:5px 10px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none}
@@ -85,10 +86,10 @@
   #route{font:400 11px "Branch Source Code Pro",Consolas, monospace;color:var(--green);background:var(--soft);padding:7px 10px;border:0;border-radius:9px;cursor:pointer;max-width:74%}
 
   header,footer,.entry,.topic,blockquote div{display:flex;align-items:center}
-  header{padding:12px 20px 8px 14px;gap:6px}
+  header{padding:var(--header-top-padding) 20px 8px 14px;gap:6px}
   header strong{font:400 21px Baskerville,"Baskerville Old Face","Branch Libre Baskerville",Georgia,serif}
 
-  aside{top:68px;right:14px;width:min(330px,95vw);height:min(900px,100dvh - 86px);background:var(--paper);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+  aside{top:var(--sidebar-top);right:14px;width:min(330px,95vw);height:min(900px,100dvh - 86px);background:var(--paper);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
   nav{overflow:auto;overscroll-behavior:contain;padding:12px 14px 20px;flex:1;scrollbar-width:thin}
   .node{position:relative;padding-top:8px}
   nav>.node:first-child{padding-top:0}
@@ -356,6 +357,7 @@
   let key, branches = [], active, selection, open = false
   const ranges = new Map()
   const snapshots=new WeakMap()
+  const saves=new WeakMap()
   // History entries are immutable. Keep the old length without cloning message bodies on each keystroke.
   const snapshot=list=>new Map(list.map(b=>[b.id,{...b,history:b.history.slice()}]))
   let pendingSaves=0
@@ -1013,8 +1015,23 @@
   // Diff against this tab's last snapshot, never against another tab's newer data.
   async function persist(storageKey=key,list=branches) {
     if(!available()) return false
-    const base=snapshots.get(list) || new Map()
     const next=snapshot(list.filter(b=>!blank(b)))
+    const prior=saves.get(list)
+    const write=async()=>saveSnapshot(storageKey,list,next)
+    const pending=prior ? prior.then(write,write) : write()
+    saves.set(list,pending)
+    pendingSaves++
+    try{
+      return await pending
+    }finally{
+      pendingSaves--
+      if(saves.get(list)===pending) saves.delete(list)
+    }
+  }
+
+  async function saveSnapshot(storageKey,list,next) {
+    if(!available()) return false
+    const base=snapshots.get(list) || new Map()
     const changes=[]
     for(const [id,b] of next){
       const old=base.get(id)
@@ -1031,21 +1048,24 @@
     }
     for(const [id,remove] of base) if(!next.has(id)) changes.push({id,remove})
     if(!changes.length) return true
-    snapshots.set(list,next)
-    pendingSaves++
     try{
       const result=await chrome.runtime.sendMessage({save:{key:storageKey,changes}})
       if(!result?.ok) throw Error(result?.error || 'Refresh this tab to reconnect.')
+      snapshots.set(list,next)
+      if(list===branches && saveError){
+        saveError=''
+        $('#empty').textContent=emptyHint
+        $('#empty').hidden=!!list.length
+      }
       return true
     }catch(err){
-      if(snapshots.get(list)===next) snapshots.set(list,base)
       if(available(err) && list===branches){
         saveError='Could not save locally. '+err.message
         $('#empty').hidden=false
         $('#empty').textContent=saveError
       }
       return false
-    }finally{pendingSaves--}
+    }
   }
 
   function requestAnswer(b,job,prompt) {

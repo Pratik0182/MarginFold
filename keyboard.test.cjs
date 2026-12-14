@@ -49,7 +49,10 @@ async function test(){
   await call('Emulation.setDeviceMetricsOverride',{width:950,height:910,deviceScaleFactor:1,mobile:false})
   await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]})
  }
+ const launcherY=await evaluate("(()=>{const r=panel.querySelector('#toggle').getBoundingClientRect();return r.top+r.height/2})()")
  await evaluate('start()')
+ const headerY=await evaluate("(()=>{const r=panel.querySelector('header img').getBoundingClientRect();return r.top+r.height/2})()")
+ assert.equal(launcherY,headerY)
  await sleep(280)
  const pos=await evaluate('(()=>{const r=(panel.querySelector("iframe")||field()).getBoundingClientRect();return {x:r.left+35,y:r.top+20}})()')
  for(const type of ['mousePressed','mouseReleased']) await call('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...pos})
@@ -125,6 +128,21 @@ async function test(){
  await sleep(450)
  await evaluate("panel.querySelector('#toggle').click();panel.querySelectorAll('.topic')[1].click()")
  assert.equal(await evaluate("field().value"),'saved draft')
+ await evaluate(`(()=>{
+   panel.querySelector('#new').click()
+   const send=chrome.runtime.sendMessage
+   let fail=true
+   chrome.runtime.sendMessage=async msg=>{
+     if(msg.save && fail){fail=false;return {error:'Simulated write failure'}}
+     return send(msg)
+   }
+   for(const value of ['first try','saved after retry']){
+     field().value=value
+     field().dispatchEvent(new Event('input'))
+   }
+ })()`)
+ await sleep(220)
+ assert.ok(await evaluate("demo['branch:'+location.pathname].some(b=>b.draft==='saved after retry')"))
  console.log('PASS blank New reuse and draft restoration after reload')
  if(process.env.PREVIEW) {
   const snap=async name=>{
