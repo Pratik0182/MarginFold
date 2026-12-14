@@ -987,6 +987,8 @@
         b.draft=input.value
         persist()
       }
+      const disclosure=add(form,'small','Ask sends your question, relevant ChatGPT conversation text, and this branch’s history to Kilo and its model providers.')
+      disclosure.id='data-disclosure'
       const footer = add(form,'footer','')
       const picker=add(footer,'select','')
       picker.id='route'
@@ -1000,6 +1002,7 @@
       }
       renderStatus()
       const submit = add(footer,'button',errors.has(b) ? 'Retry' : 'Ask')
+      submit.setAttribute('aria-describedby','data-disclosure')
 
       submit.title = 'Enter to send · Shift+Enter for a new line'
       form.onsubmit = e => { e.preventDefault(); ask(b,input.value.trim()) }

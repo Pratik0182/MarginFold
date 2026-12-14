@@ -18,3 +18,5 @@ When you click **Ask**, the extension sends your question and relevant accessibl
 | Access to `ai-gateway.kilo.ai` | Send requests and stream model responses |
 
 Markdown, math rendering and fonts are bundled with the extension. The sidebar does not load remote images from model replies.
+
+See the [full privacy policy](PRIVACY-POLICY.md).
