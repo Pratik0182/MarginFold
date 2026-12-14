@@ -37,6 +37,69 @@ async function key(k,shift=false){
  await call('Input.dispatchKeyEvent',{type:'keyDown',...event,text:enter?'\r':k})
  await call('Input.dispatchKeyEvent',{type:'keyUp',...event})
 }
+async function captureDocumentation(){
+ await call('Page.navigate',{url:pathToFileURL(join(__dirname,'keyboard.html')).href})
+ await sleep(500)
+ const save=async(name,clip)=>{
+  await sleep(280)
+  const screenshot=await call('Page.captureScreenshot',{clip:{...clip,scale:1}})
+  require('fs').writeFileSync(join(tmpdir(),'branch-'+name+'.png'),Buffer.from(screenshot.data,'base64'))
+ }
+ const select=async(selector,quote)=>{
+  await sleep(260)
+  const [left,right,y]=await evaluate(`(()=>{
+   const parent=${selector}, walker=document.createTreeWalker(parent,NodeFilter.SHOW_TEXT)
+   while(walker.nextNode()){
+    const text=walker.currentNode, at=text.data.indexOf(${JSON.stringify(quote)})
+    if(at<0) continue
+    const range=new Range()
+    range.setStart(text,at);range.setEnd(text,at+${quote.length})
+    const r=range.getBoundingClientRect()
+    return [r.left,r.right,r.top+r.height/2]
+   }
+   throw Error('Sample phrase missing')
+  })()`)
+  for(const [type,x] of [['mousePressed',left],['mouseMoved',left+10],['mouseMoved',right],['mouseReleased',right]]){
+   await call('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1})
+  }
+  await sleep(180)
+  assert.ok(await evaluate("!panel.querySelector('#reply').hidden"))
+  assert.equal(await evaluate("(panel.getSelection().toString() || getSelection().toString()).trim()"),quote)
+ }
+ const ask=async(question,reply)=>{
+  await evaluate(`fixtureReply=${JSON.stringify(reply)};field().value=${JSON.stringify(question)};panel.querySelector('#composer form').requestSubmit()`)
+  for(let n=0;n<30;n++){
+   if(await evaluate("!!panel.querySelector('.assistant') && !!field()")) return
+   await sleep(80)
+  }
+  throw Error('Sample branch did not receive a reply')
+ }
+ await evaluate(`(()=>{
+   document.body.style='margin:0;background:#14191d;color:#eef3f4;font:18px/1.55 system-ui'
+   document.querySelector('#main').hidden=true
+   const main=document.querySelector('main')
+   main.style='width:590px;margin:48px 0 0 28px'
+   main.innerHTML='<p style="margin-left:175px;background:#293941;padding:12px 16px;border-radius:16px">What helps bread develop a crisp crust?</p><article data-message-author-role="assistant"><h2 style="font-size:23px">Baking a crisp loaf</h2><p>Steam delays crust formation so the loaf can expand.</p><p>Once the loaf has risen, vent the steam so the surface can dry and brown.</p></article>'
+ })()`)
+ await select("document.querySelector('article')",'Steam delays crust formation')
+ await save('highlight',{x:15,y:42,width:620,height:300})
+ await evaluate("panel.querySelector('#reply').click()")
+ await ask('Why does steam help?','Steam keeps the dough surface flexible. That gives the loaf time to expand before the crust sets.')
+ await select("panel.querySelector('.assistant')",'surface flexible')
+ await evaluate("panel.querySelector('#reply').click()")
+ await ask('When should I vent the steam?','Vent once the loaf has expanded.\n\nDry heat helps the crust crisp.')
+ await select("panel.querySelector('.assistant')",'Dry heat')
+ await evaluate("panel.querySelector('#reply').click()")
+ await ask('How do I tell when the crust is done?','Look for a deep golden crust that feels firm.')
+ assert.equal(await evaluate("panel.querySelectorAll('.topic').length"),3)
+ await evaluate("panel.querySelector('nav').scrollTop=0")
+ await save('branch',{x:590,y:62,width:356,height:550})
+ await evaluate("panel.querySelector('#search').click()")
+ for(const k of 'crust') await key(k)
+ await save('search',{x:590,y:62,width:356,height:380})
+ console.log('PASS captured highlighted selection and two levels of nested replies')
+}
+
 async function test(){
  const {targetId}=await call('Target.createTarget',{url:'about:blank'})
  sessionId=(await call('Target.attachToTarget',{targetId,flatten:true})).sessionId
@@ -144,47 +207,7 @@ async function test(){
  await sleep(220)
  assert.ok(await evaluate("demo['branch:'+location.pathname].some(b=>b.draft==='saved after retry')"))
  console.log('PASS blank New reuse and draft restoration after reload')
- if(process.env.PREVIEW) {
-  const snap=async (name,height=845)=>{
-   await sleep(220)
-   const image=await call('Page.captureScreenshot',{clip:{x:590,y:60,width:356,height,scale:1}})
-   require('fs').writeFileSync(process.env.TEMP+'/branch-'+name+'.png',Buffer.from(image.data,'base64'))
-  }
-  await call('Page.navigate',{url:pathToFileURL(join(__dirname,'keyboard.html')).href+'?tree'})
-  await sleep(350)
-  await evaluate("panel.querySelector('#toggle').click();panel.querySelector('.topic').click()")
-  assert.ok(await evaluate("panel.querySelector('.topic[aria-expanded=true] em')?.textContent.includes('Chromatography')"))
-  assert.equal((await evaluate("panel.querySelector('mfrac mtext')?.textContent")).replaceAll('\u00a0',' '),'Distance travelled by component')
-  assert.equal(await evaluate("panel.querySelector('.assistant h3')?.textContent"),'What Rf Means')
-  assert.equal(await evaluate("panel.querySelector('.assistant strong')?.textContent"),'Retention Factor (Rf)')
-  assert.equal(await evaluate("panel.querySelectorAll('.assistant mark').length"),2)
-  await evaluate("panel.querySelector('article').scrollTop=0")
-  await snap('main')
-  await evaluate("panel.querySelector('.fold').click();panel.querySelector('#close').click()")
-  await snap('rail')
-  await evaluate("panel.querySelector('#railSearch').click()")
-  for(const k of 'worked') await key(k)
-  await snap('search',320)
-  assert.equal(await evaluate("panel.querySelectorAll('#results button').length"),1)
-  await key('Enter')
-  assert.equal(await evaluate("panel.querySelector('.topic[aria-expanded=true]').title"),'Worked example')
-  assert.ok(await evaluate("!panel.querySelector('.children').inert"))
-  await evaluate("panel.querySelector('.topic').click()")
-  console.log('PASS search inside collapsed tree')
-  await evaluate("field().focus()")
-  for(const k of 'how does this work') await key(k)
-  await snap('draft')
-  await evaluate("panel.querySelector('.topic').click()")
-  await sleep(200)
-  assert.ok(await evaluate("panel.querySelector('.topic em')?.textContent.includes('Chromatography')"))
-  await evaluate("panel.querySelector('.topic').click()")
-  await sleep(210)
-  await evaluate("panel.querySelector('.more').click()")
-  await snap('menu')
-  await evaluate("panel.querySelector('.more').click()")
-  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]})
-  await snap('light')
- }
+ if(process.env.PREVIEW) await captureDocumentation()
  console.log('PASS click, trusted keystrokes, multiline, submit once, original draft preserved')
  await call('Page.navigate',{url:pathToFileURL(join(__dirname,'keyboard.html')).href+'?tree'})
  for(let n=0;n<40;n++){

@@ -8,13 +8,15 @@
 
 Use **Jump to text** to return to the original passage. Click **Reply** beneath an answer to nest another branch. Use **New branch** when the question is about the conversation as a whole.
 
-![Open MarginFold branch with anchored text, a follow-up answer and nested threads](screenshots/branch.png)
+| Select text | Follow nested replies |
+| --- | --- |
+| ![Highlighted text with the MarginFold reply controls](screenshots/highlight.png) | ![Branch tree with an open nested reply](screenshots/branch.png) |
 
 ## Find and manage branches
 
 Click **Search branches** and type part of a title, passage, question, or answer. A result shows its parent path. Selecting it opens the branch and expands any folded parents.
 
-![Search for worked showing a nested result and its parent branches](screenshots/search.png)
+![Search for crust showing matching branches and their parent paths](screenshots/search.png)
 
 The three-dot menu contains pin, rename, color and delete controls. Deleting a parent also deletes its descendants. The sidebar can be closed and reopened from the right-hand launcher or the browser toolbar.
 
