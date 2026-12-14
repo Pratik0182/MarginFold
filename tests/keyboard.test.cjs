@@ -40,7 +40,7 @@ async function key(k,shift=false){
 async function test(){
  const {targetId}=await call('Target.createTarget',{url:'about:blank'})
  sessionId=(await call('Target.attachToTarget',{targetId,flatten:true})).sessionId
- await call('Page.navigate',{url:pathToFileURL('keyboard.html').href})
+ await call('Page.navigate',{url:pathToFileURL(join(__dirname,'keyboard.html')).href})
  for(let n=0;n<60;n++){
   await sleep(100)
   if(await evaluate('typeof start==="function"')) break
@@ -114,7 +114,7 @@ async function test(){
  await evaluate("panel.querySelector('#up').click();panel.querySelector('.replyTo').click()")
  assert.equal(await evaluate("panel.querySelector('.topic[aria-expanded=true]').closest('.childBody').children.length"),2)
  console.log('PASS fifteen nested levels, sibling replies, composer styles and menu icons')
- await call('Page.navigate',{url:pathToFileURL('keyboard.html').href+'?restore'})
+ await call('Page.navigate',{url:pathToFileURL(join(__dirname,'keyboard.html')).href+'?restore'})
  await sleep(350)
  await evaluate("start();for(let i=0;i<5;i++)panel.querySelector('#new').click()")
  assert.equal(await evaluate("panel.querySelectorAll('.topic').length"),2)
@@ -150,7 +150,7 @@ async function test(){
    const image=await call('Page.captureScreenshot',{clip:{x:506,y:60,width:440,height:845,scale:1}})
    require('fs').writeFileSync(process.env.TEMP+'/branch-'+name+'.png',Buffer.from(image.data,'base64'))
   }
-  await call('Page.navigate',{url:pathToFileURL('keyboard.html').href+'?tree'})
+  await call('Page.navigate',{url:pathToFileURL(join(__dirname,'keyboard.html')).href+'?tree'})
   await sleep(350)
   await evaluate("panel.querySelector('#toggle').click();panel.querySelector('.topic').click()")
   assert.ok(await evaluate("panel.querySelector('.topic[aria-expanded=true] em')?.textContent.includes('Chromatography')"))
@@ -185,7 +185,7 @@ async function test(){
   await snap('light')
  }
  console.log('PASS click, trusted keystrokes, multiline, submit once, original draft preserved')
- await call('Page.navigate',{url:pathToFileURL('keyboard.html').href+'?tree'})
+ await call('Page.navigate',{url:pathToFileURL(join(__dirname,'keyboard.html')).href+'?tree'})
  for(let n=0;n<40;n++){
   await sleep(100)
   if(await evaluate("typeof panel!=='undefined' && panel && Object.keys(demo).length && !panel.querySelector('#rail').hidden")) break
@@ -205,7 +205,7 @@ async function test(){
  await sleep(100)
  assert.deepEqual(await evaluate('[reads,failures]'),[1,[]])
  console.log('PASS invalidated extension stops storage reads on focus')
- await call('Page.navigate',{url:pathToFileURL('test.html').href})
+ await call('Page.navigate',{url:pathToFileURL(join(__dirname,'test.html')).href})
  let result
  for(let n=0;n<100;n++){
   await sleep(100)

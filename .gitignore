@@ -6,4 +6,5 @@ node_modules/
 .env.*
 /Branch/
 /offline-runtime-backup/
+/.local-archive/
 /preview*.png

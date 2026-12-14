@@ -24,6 +24,6 @@ jobs:
         with:
           node-version: '24'
       - name: Worker and routing tests
-        run: node --test worker.test.js routing.test.cjs
+        run: node --test tests/worker.test.js tests/routing.test.cjs
       - name: Headless Chrome regression tests
-        run: node keyboard.test.cjs
+        run: node tests/keyboard.test.cjs

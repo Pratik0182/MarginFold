@@ -1,7 +1,7 @@
 ﻿const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
-const folder = './Branch-Lite/'
+const folder = require('node:path').resolve(__dirname,'../Branch-Lite') + '/'
 const manifest = require(folder+'manifest.json')
 
 test('the shipped extension has no tab creation or navigation path',()=>{

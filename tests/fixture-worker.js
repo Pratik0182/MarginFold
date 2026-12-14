@@ -13,3 +13,5 @@ chrome.runtime.sendMessage=msg=>msg.save ? new Promise(resolve=>{
 const storage=chrome.storage.local
 const readFixture=storage.get
 storage.get=async key=>structuredClone(await readFixture(key))
+
+chrome.runtime.getURL=path=>new URL('../Branch-Lite/'+path,location.href).href
