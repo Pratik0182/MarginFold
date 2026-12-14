@@ -2,7 +2,7 @@
 <main><article data-message-author-role="assistant">Paper separates pigments.</article></main>
 <textarea id="main">Original draft</textarea>
 <script>
-let panel, calls=[]
+let panel, calls=[], fixtureReply='Reply'
 const attach=Element.prototype.attachShadow
 Element.prototype.attachShadow=function(options) { return panel=attach.call(this,options) }
 const demo=location.search==='?restore'?JSON.parse(sessionStorage.getItem('testBranches')||'{}'):{}
@@ -24,7 +24,7 @@ window.chrome={storage:{local:{get:async()=>demo,set:async data=>{
  sendMessage:async()=>({used:4,records:Array.from({length:4},()=>({at:Date.now(),outcome:'Answered',route:'lite',ms:782,tokens:130,input:119,output:11})),model:'lite',routes:[{id:'lite',label:'NVIDIA · Lightning',used:0}]}),onMessage:{addListener(){}},connect(){
   let receive
   return {onDisconnect:{addListener(){}},onMessage:{addListener(fn){receive=fn}},disconnect(){},
-  postMessage(v){calls.push(v);receive({chunk:'Reply'});receive({done:true})}}
+  postMessage(v){calls.push(v);receive({chunk:fixtureReply});receive({done:true})}}
  }
 }}
 // Simulate a chat site's capture-phase type-to-focus shortcut.
