@@ -4,7 +4,7 @@ const {tmpdir}=require('node:os')
 const {join}=require('node:path')
 const assert=require('node:assert/strict')
 const chrome=spawn(process.env.BRANCH_BROWSER || 'C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe',[
- '--load-extension='+join(__dirname,'../Branch-Lite'),'--disable-extensions-except='+join(__dirname,'../Branch-Lite'),'--headless','--no-first-run','--disable-background-networking','--no-default-browser-check','--disable-gpu',
+ '--load-extension='+join(__dirname,'../extension'),'--disable-extensions-except='+join(__dirname,'../extension'),'--headless','--no-first-run','--disable-background-networking','--no-default-browser-check','--disable-gpu',
  '--user-data-dir='+mkdtempSync(join(tmpdir(),'branch-ui-')),'--remote-debugging-pipe'
 ],{windowsHide:true,stdio:['ignore','ignore','ignore','pipe','pipe']})
 let next=0,buffer='',sessionId
