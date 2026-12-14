@@ -1,0 +1,43 @@
+﻿const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const folder = require('node:path').resolve(__dirname,'../Branch-Lite') + '/'
+const manifest = require(folder+'manifest.json')
+
+test('the shipped extension has no tab creation or navigation path',()=>{
+  for (const file of [manifest.background.service_worker,...manifest.content_scripts.flatMap(s=>s.js)]) {
+    const source = fs.readFileSync(folder+file,'utf8')
+    assert.doesNotMatch(source,/tabs\.(create|update|remove)|windows\.create|window\.open|temporary-chat|location\.(assign|replace)\(/i)
+  }
+})
+
+test('toolbar and selection menu only send commands to the current tab',()=>{
+  let toolbar, menu
+  const calls=[]
+
+
+  global.chrome={
+    storage:{local:{get:async()=>({branchClient:crypto.randomUUID()})}},
+    runtime:{onMessage:{addListener(){}},onConnect:{addListener(fn){global.connect=fn}},onInstalled:{addListener(){}}},
+    action:{onClicked:{addListener(fn){toolbar=fn}}},
+    contextMenus:{onClicked:{addListener(fn){menu=fn}}},
+    tabs:{async sendMessage(id,cmd){calls.push([id,cmd])}}
+  }
+  require(folder+'worker.js')
+  toolbar({id:5})
+  menu({menuItemId:'branch-reply'},{id:5})
+  assert.deepEqual(calls,[[5,{toggle:true}],[5,{reply:true}]])
+})
+
+
+
+
+test('only the public Kilo inference origin is enabled alongside ChatGPT',()=>{
+ assert.deepEqual(manifest.host_permissions,['https://chatgpt.com/*','https://ai-gateway.kilo.ai/*'])
+ const worker=fs.readFileSync(folder+'worker.js','utf8')
+ assert.doesNotMatch(worker,/authorization|api.key|localhost|127\.0\.0\.1/i)
+ assert.ok(worker.includes("credentials:'omit'"))
+ assert.deepEqual(fs.readdirSync(folder).sort(),['anchors.css','content.js','fonts','icons','manifest.json','vendor','worker.js'])
+ assert.deepEqual(manifest.web_accessible_resources,[{resources:['fonts/*.woff2','icons/48.png'],matches:['https://chatgpt.com/*']}])
+ assert.equal(fs.readdirSync(folder+'fonts').filter(name=>name.endsWith('.woff2')).length,3)
+})

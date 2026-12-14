@@ -1,26 +1,58 @@
-﻿# MarginFold – Threaded Replies for ChatGPT
+﻿# MarginFold
 
-Highlight a sentence. Start a thread. Keep your place.
+**Highlight a sentence. Start a thread. Keep your place.**
 
-Version 1.0.0
+MarginFold is a Chrome and Brave extension for branching ChatGPT conversations. Highlight part of a reply, choose **Reply in MarginFold**, and ask a follow-up in the sidebar. The branch stays linked to the passage while the main conversation stays in view.
 
-To retain threads, copy all contents of Branch-Lite (including fonts, icons and vendor) over the corresponding files in your existing unpacked extension directory, reload MarginFold at brave://extensions or chrome://extensions and refresh ChatGPT. If you loaded this workspace's Branch-Lite folder directly, just reload and refresh. For a fresh install use Load unpacked on Branch-Lite. Avoid duplicate installations.
+## Installation
 
-The picker sets your preferred free model. On a model-specific 429, timeout, incomplete stream or provider error, MarginFold can retry the same prompt through the other free routes once each. After 15 seconds without text, the stalled request is cancelled. A partial reply is replaced. Stop cancels generation without retry. Shared limits, exhausted routes and rejected requests can still stop generation. The question remains available for retry.
+### Chrome
 
-For oversized prompts, MarginFold shortens context sent to the model while keeping the question and local history intact. Otherwise each Ask includes the loaded main conversation, the selected text, ancestor replies and your question. Kilo and its upstream providers receive these, including on retries. Avoid sensitive chats. Unloaded messages and files may be unavailable.
+1. Download or clone this repository.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and select the [`Branch-Lite`](Branch-Lite/) folder.
+4. Open or refresh [ChatGPT](https://chatgpt.com/).
 
-Click a title to open or close its conversation. Use the arrow beside a parent to fold its children independently. MarginFold remembers folded groups in local storage. Jump to text moves the main page only when clicked. The Usage panel has been removed. The browser still retains up to 500 local request records for seven days, excluding prompts and answers. Delete removes a branch and its children.
+### Brave
 
-Click ••• beside a branch to pin, rename or delete it. Pin moves a thread to the top of its sibling group. Rename, Copy reply, New, Stop, Retry and Delete are available inside the panel. Select text in an answer inside the panel and click Reply in MarginFold to create a nested branch. Click Reply beneath any answer to create a separate child thread for the entire answer. Reply again to create a sibling. Ask continues the current thread. Use Shift+Enter for line breaks.
+Follow the same steps from `brave://extensions`. Load the same `Branch-Lite` folder.
 
-https://kilo.ai/docs/gateway/authentication
+### Updating an existing installation
 
+If you already loaded this checkout's `Branch-Lite` folder, click **Reload** on the extensions page and refresh your ChatGPT tabs. If you installed from a separate copy, update the files in your existing unpacked folder, including `fonts/`, `icons/`, and `vendor/`. Reload the existing entry to keep its browser storage.
 
-The panel uses Baskerville or Baskerville Old Face where installed, with Libre Baskerville as fallback. Recursive, Source Code Pro and Libre Baskerville are bundled with their licenses in fonts/.
+## Everyday use
 
-Pick a colored dot beside Reply in MarginFold to start a colored thread. Change its color from the three-dot menu. Completed answers render delimited LaTeX using bundled KaTeX and native MathML. Copy reply preserves the source. Unsupported formulas remain readable as source.
+- Select a passage and use **Reply in MarginFold** to start an anchored branch.
+- Use **New branch** to start an unanchored follow-up, or **Reply** beneath a branch answer to start a nested branch.
+- Use **Search branches** to find titles, passages, questions, and answers in the current conversation.
+- Open the three-dot menu to color, pin, rename, or delete a branch. Deleting a parent also deletes its descendants.
+- Pick a preferred model in the composer. MarginFold tries eligible fallback routes when a model fails or is rate-limited.
 
-Markdown is rendered locally using markdown-it. HTML and remote images are disabled. When upgrading from an older offline version, keep model files and the offline runtime outside the unpacked extension folder.
+## Data and limitations
 
-MarginFold saves drafts locally, reuses an empty New branch, and supports concurrent replies. When a preexisting conversation is first edited, its previous tree is copied into local extension storage under backup-9.6:branch: followed by the conversation path. That one-time backup remains after ordinary branch deletion. To preserve local data, reload the existing extension in place. Do not uninstall it.
+Branch histories and drafts are stored in the browser's local extension storage. When you ask a question, MarginFold sends the relevant branch history, selected passage and accessible ChatGPT context to [Kilo's AI gateway](https://kilo.ai/docs/gateway/authentication). Large requests may be shortened. Avoid sending sensitive conversations. Model availability and rate limits depend on the provider.
+
+The first edit to branch data from older versions keeps a one-time local backup of that conversation. The extension bundles its fonts and Markdown and math renderers. It renders Markdown without enabling raw HTML or remote images.
+
+## Development
+
+| Path | Purpose |
+| --- | --- |
+| [`Branch-Lite/`](Branch-Lite/) | Loadable Manifest V3 extension, including the sidebar, worker and bundled assets |
+| [`tests/`](tests/) | Worker tests, isolated browser fixtures and optional live gateway check |
+| [`.github/workflows/test.yml`](.github/workflows/test.yml) | GitHub Actions regression checks |
+| [`.coderabbit.yaml`](.coderabbit.yaml) | CodeRabbit review settings |
+
+Run from the repository root with Node.js 24. The extension and test suite use bundled files and Node built-ins.
+
+```powershell
+node --test tests/worker.test.js tests/routing.test.cjs
+node tests/keyboard.test.cjs
+```
+
+The browser fixture defaults to Chrome on Windows and uses a temporary profile. Set `BRANCH_BROWSER` to the full path to the Brave executable to run the same tests there.
+
+For an optional live check, run `node tests/online.test.cjs`. It defaults to Brave on Windows, loads the extension in a temporary profile, and sends a synthetic prompt to Kilo. CI uses local fixtures so provider downtime does not affect PR checks.
+
+Report bugs in [GitHub Issues](https://github.com/Pratik0182/MarginFold/issues) with the browser version and steps to reproduce.

@@ -1,0 +1,29 @@
+name: MarginFold tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marginfold-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Worker and routing tests
+        run: node --test tests/worker.test.js tests/routing.test.cjs
+      - name: Headless Chrome regression tests
+        run: node tests/keyboard.test.cjs

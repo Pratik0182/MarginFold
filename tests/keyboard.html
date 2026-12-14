@@ -1,0 +1,60 @@
+﻿<!doctype html><meta charset="utf-8">
+<main><article data-message-author-role="assistant">Paper separates pigments.</article></main>
+<textarea id="main">Original draft</textarea>
+<script>
+let panel, calls=[]
+const attach=Element.prototype.attachShadow
+Element.prototype.attachShadow=function(options) { return panel=attach.call(this,options) }
+const demo=location.search==='?restore'?JSON.parse(sessionStorage.getItem('testBranches')||'{}'):{}
+if(location.search==='?tree'){
+ const quote='Chromatography uses a stationary phase and a mobile phase.'
+ document.querySelector('article').textContent=quote
+ const answer='### What Rf Means\nThe **Retention Factor (Rf)** describes how far a pigment moves.\n\nA solvent carries the mixture through paper. Some pigments stick to the paper more strongly, so they travel less far. Compare each spot with the solvent front to calculate its Rf value.\n$$R_f = \\frac{\\text{Distance travelled by component}}{\\text{Distance travelled by solvent front}}$$'
+ const branch=(id,parent,title,quote,text,question,content)=>({id,parent,title,quote,index:0,turn:1,offset:text.indexOf(quote),history:[{role:'user',content:question},{role:'assistant',content,source:'NVIDIA · Lightning'}]})
+ demo['branch:'+location.pathname]=[
+ branch(1,null,'Paper chromatography',quote,quote,'How does it work?',answer),
+ branch(2,1,'Rf formula','Rf value',answer,'How do I calculate it?','Divide the spot distance by the solvent distance.'),
+ branch(3,2,'Worked example','spot distance','Divide the spot distance by the solvent distance.','Example?','3 cm / 6 cm = 0.5'),
+ branch(4,1,'Solvent choice','A solvent carries the mixture through paper.',answer,'Which solvent?','It depends on the ink.')]
+}
+window.chrome={storage:{local:{get:async()=>demo,set:async data=>{
+ Object.assign(demo,structuredClone(data))
+ if(location.search==='?restore') sessionStorage.setItem('testBranches',JSON.stringify(demo))
+}}},runtime:{
+ sendMessage:async()=>({used:4,records:Array.from({length:4},()=>({at:Date.now(),outcome:'Answered',route:'lite',ms:782,tokens:130,input:119,output:11})),model:'lite',routes:[{id:'lite',label:'NVIDIA · Lightning',used:0}]}),onMessage:{addListener(){}},connect(){
+  let receive
+  return {onDisconnect:{addListener(){}},onMessage:{addListener(fn){receive=fn}},disconnect(){},
+  postMessage(v){calls.push(v);receive({chunk:'Reply'});receive({done:true})}}
+ }
+}}
+// Simulate a chat site's capture-phase type-to-focus shortcut.
+window.addEventListener('keydown',e=>{
+ if(!e.target.matches('textarea,input') && e.key.length===1){
+  e.preventDefault()
+  document.querySelector('#main').focus()
+ }
+},true)
+</script>
+<script src="../Branch-Lite/vendor/markdown-it.min.js"></script>
+<script src="../Branch-Lite/vendor/katex.min.js"></script>
+<script src="fixture-worker.js"></script>
+<script src="../Branch-Lite/worker.js"></script>
+<script>chrome.runtime.onMessage=messages</script>
+<script src="../Branch-Lite/content.js"></script>
+<script>
+function start(){
+ const r=document.createRange()
+ r.selectNodeContents(document.querySelector('article'))
+ getSelection().addRange(r)
+ document.dispatchEvent(new Event('selectionchange'))
+ panel.querySelector('#reply').click()
+}
+function field(){
+ return panel.querySelector('iframe')?.contentDocument.querySelector('textarea') || panel.querySelector('textarea')
+}
+</script>
+
+
+
+
+
