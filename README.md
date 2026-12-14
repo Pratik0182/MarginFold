@@ -1,4 +1,4 @@
-﻿<h1 align="center"><img src="docs/screenshots/logo.png" width="36" height="36" align="absmiddle" alt=""> MarginFold</h1>
+﻿<h1 align="center"><img src="docs/screenshots/logo-outlined.png" width="36" height="36" align="absmiddle" alt=""> MarginFold</h1>
 
 **Highlight a sentence. Start a thread. Keep your place.**
 
