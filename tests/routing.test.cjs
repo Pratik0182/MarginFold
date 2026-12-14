@@ -5,7 +5,7 @@ const success=()=>new Response('data: {"model":"actual-free","choices":[{"delta"
 function fixture(fetch){
  const db={}
  const chrome={runtime:{onMessage:noop,onConnect:noop,onInstalled:noop},action:{onClicked:noop},contextMenus:{onClicked:noop},storage:{local:{get:async()=>structuredClone(db),set:async v=>Object.assign(db,structuredClone(v))}}}
- return vm.runInNewContext(fs.readFileSync('Branch-Lite/worker.js','utf8')+';({runModel,status,db:chrome.storage.local,save:(key,changes)=>serialize(()=>saveChanges(key,changes))})',{chrome,fetch,AbortSignal,AbortController,TextDecoderStream,setTimeout:(fn)=>setTimeout(fn,40),clearTimeout})
+ return vm.runInNewContext(fs.readFileSync('extension/worker.js','utf8')+';({runModel,status,db:chrome.storage.local,save:(key,changes)=>serialize(()=>saveChanges(key,changes))})',{chrome,fetch,AbortSignal,AbortController,TextDecoderStream,setTimeout:(fn)=>setTimeout(fn,40),clearTimeout})
 }
 test('legacy data backup, concurrent edits, history appends and stale deletion',async()=>{
  const {db,save}=fixture()

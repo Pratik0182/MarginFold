@@ -145,9 +145,9 @@ async function test(){
  assert.ok(await evaluate("demo['branch:'+location.pathname].some(b=>b.draft==='saved after retry')"))
  console.log('PASS blank New reuse and draft restoration after reload')
  if(process.env.PREVIEW) {
-  const snap=async name=>{
+  const snap=async (name,height=845)=>{
    await sleep(220)
-   const image=await call('Page.captureScreenshot',{clip:{x:506,y:60,width:440,height:845,scale:1}})
+   const image=await call('Page.captureScreenshot',{clip:{x:590,y:60,width:356,height,scale:1}})
    require('fs').writeFileSync(process.env.TEMP+'/branch-'+name+'.png',Buffer.from(image.data,'base64'))
   }
   await call('Page.navigate',{url:pathToFileURL(join(__dirname,'keyboard.html')).href+'?tree'})
@@ -158,12 +158,13 @@ async function test(){
   assert.equal(await evaluate("panel.querySelector('.assistant h3')?.textContent"),'What Rf Means')
   assert.equal(await evaluate("panel.querySelector('.assistant strong')?.textContent"),'Retention Factor (Rf)')
   assert.equal(await evaluate("panel.querySelectorAll('.assistant mark').length"),2)
+  await evaluate("panel.querySelector('article').scrollTop=0")
   await snap('main')
   await evaluate("panel.querySelector('.fold').click();panel.querySelector('#close').click()")
   await snap('rail')
   await evaluate("panel.querySelector('#railSearch').click()")
   for(const k of 'worked') await key(k)
-  await snap('search')
+  await snap('search',320)
   assert.equal(await evaluate("panel.querySelectorAll('#results button').length"),1)
   await key('Enter')
   assert.equal(await evaluate("panel.querySelector('.topic[aria-expanded=true]').title"),'Worked example')
