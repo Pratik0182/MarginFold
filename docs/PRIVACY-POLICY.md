@@ -1,6 +1,6 @@
 ﻿# MarginFold privacy policy
 
-Effective December 14, 2026.
+Effective December 15, 2026.
 
 MarginFold is a Chrome and Brave extension for creating threaded replies to ChatGPT passages. It does not require a MarginFold account.
 
@@ -18,6 +18,6 @@ When you explicitly request a web lookup, MarginFold sends the search query to [
 
 ## Your choices
 
-To keep conversation text and images on your device, avoid sending a question through the extension. To remove a branch from the active local tree, use **Delete** in its menu. Uninstalling clears local extension storage, including drafts, diagnostics and legacy backups. Use the contact details in Kilo?s privacy policy for questions about data it holds.
+To keep conversation text and images on your device, avoid sending a question through the extension. To remove a branch from the active local tree, use **Delete** in its menu. Uninstalling clears local extension storage, including drafts, diagnostics and legacy backups. Use the contact details in Kilo's privacy policy for questions about data it holds.
 
 For questions about MarginFold, use the developer contact on its Chrome Web Store listing. Please avoid sending conversation text or credentials in a support message.
