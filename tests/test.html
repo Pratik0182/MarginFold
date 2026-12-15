@@ -1,6 +1,8 @@
-﻿<!doctype html><meta charset=utf-8>
+<!doctype html><meta charset=utf-8>
 <main style="padding:400px 0 2000px">
-<div data-message-author-role=user>Original prompt</div>
+<div data-message-author-role=user>Original prompt. My college is West College.</div>
+<article data-turn="older-roster-heading">West College — CSE placement roster</article>
+<article><h3>Harbor lab inventory</h3><div data-message-author-role="assistant">Sample 092</div><div role="toolbar">PRIVATE TOOLBAR</div></article>
 <div data-message-author-role=assistant data-message-id=a>Same. <strong>Same.</strong></div>
 </main>
 <form id="mainForm"><textarea id="prompt-textarea">Unsent draft</textarea><button data-testid="send-button">Send</button></form>
@@ -24,7 +26,7 @@ window.onerror=m=>document.querySelector('output').textContent+=m; window.onunha
  const pendingReplies=new Map()
 window.chrome={storage:{local:{get:async()=>db,set:async v=>Object.assign(db,v)}},runtime:{
  onMessage:{addListener(fn){receive=fn}},
- sendMessage:async()=>({used:3,records:[{at:Date.now(),outcome:"Answered",tokens:678,route:"quick",ms:720}],limit:15,reset:Date.now()+600000,model:'quick',routes:[{id:'quick',label:'Qwen',used:1,limit:20},{id:'lite',label:'SmolLM2',used:3,limit:45}]}),
+ sendMessage:async()=>({connected:true}),
  connect(){
   let callback
   return {
@@ -75,13 +77,10 @@ window.chrome={storage:{local:{get:async()=>db,set:async v=>Object.assign(db,v)}
  document.dispatchEvent(new Event('selectionchange'))
  await wait()
  check(!find('#reply').hidden,'missing reply '+getSelection()); find('#reply').click()
- await ask('Why?')
+ await ask(node.nodeType===Node.TEXT_NODE ? 'For this sibling, use South College.' : 'Why?')
  }
- check(calls[0].model==='quick','automatic route')
  check(!find('#meter') && !find('#usage'),'usage removed')
  check(find('#tools').hidden,'actions hidden')
- find('#route').value='lite'
- find('#route').dispatchEvent(new Event('change'))
  check(calls[0].prompt.includes('Original prompt'),'context')
  check(calls[1].prompt.includes('Original prompt'),'context default')
  check(!calls[1].prompt.includes('Answer 1'),'sibling leak '+JSON.stringify(calls))
@@ -96,7 +95,6 @@ window.chrome={storage:{local:{get:async()=>db,set:async v=>Object.assign(db,v)}
  findAll()[0].click()
  check(root.textContent.includes('Answer 1'),'switch')
  await ask('More')
- check(calls[2].model==='lite','pinned route')
  check(calls[2].prompt.includes('Answer 1'),'history')
  findAll()[0].click()
  await new Promise(resolve=>setTimeout(resolve,220))
@@ -118,9 +116,17 @@ window.chrome={storage:{local:{get:async()=>db,set:async v=>Object.assign(db,v)}
    await wait()
    check(!find('#reply').hidden,'no nested reply')
    find('#reply').click()
-   await ask('level '+n)
+   await ask(n===0?'For this branch, use North College.':'Reframe only the highlighted text with my college, shorter.')
  }
  check(calls[4].prompt.includes('Answer 4') && calls[4].prompt.includes('Answer 1') && !calls[4].prompt.includes('Answer 2'),'ancestor path')
+ check(calls[4].target?.text==='Answer 4','nested request lost its exact revision target')
+ check(calls[4].chain[1].conversation.some(t=>t.content==='For this branch, use North College.'),'nearest branch user fact missing')
+ check(calls[4].context.some(t=>t.content.includes('West College')),'main chat reference missing')
+ check(calls[4].context.some(t=>t.role==='transcript' && t.content.includes('CSE placement roster')),'unlabelled parent chat context missing')
+ check(calls[4].context.some(t=>t.role==='transcript' && t.content.includes('Harbor lab inventory')),'missing heading beside labelled turn')
+ check(!calls[4].prompt.includes('PRIVATE TOOLBAR'),'toolbar leaked into transcript')
+ check(!calls[4].prompt.includes('South College'),'conflicting sibling fact leaked')
+ check(!calls[3].chain[0].conversation.some(t=>t.content==='Answer 3'),'turns after the fork leaked into its child')
  check(Object.values(db)[0].length===4,'nested storage')
  findAll()[0].click()
  check(find('mark'),'missing child highlight')
@@ -215,6 +221,19 @@ window.chrome={storage:{local:{get:async()=>db,set:async v=>Object.assign(db,v)}
  await wait()
  check(editor===find('textarea') && editor.value==='Draft while A finishes','other reply replaced editor')
  check(Object.values(db)[0].some(b=>b.history[1]?.content==='Result Parallel A'),'first reply lost')
+ const topicsBeforeToolbar=findAll().length
+ const toolbarSelection=new Range()
+ toolbarSelection.selectNodeContents(find('.assistant'))
+ getSelection().removeAllRanges()
+ getSelection().addRange(toolbarSelection)
+ document.dispatchEvent(new Event('selectionchange'))
+ await wait()
+ check(!find('#reply').hidden,'selection menu missing before toolbar toggle')
+ receive({toggle:true})
+ check(find('aside').inert && find('#reply').hidden,'toolbar did not just close the sidebar')
+ getSelection().removeAllRanges()
+ receive({toggle:true})
+ check(findAll().length===topicsBeforeToolbar,'toolbar click created a branch')
  check(!document.querySelector('branch-panel').shadowRoot,'branch UI accessible to page scripts')
  check(!wrong && document.querySelector('#prompt-textarea').value==='Unsent draft','main chat changed or tab requested')
  document.querySelector('output').textContent='PASS'

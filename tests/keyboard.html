@@ -1,4 +1,4 @@
-﻿<!doctype html><meta charset="utf-8">
+<!doctype html><meta charset="utf-8">
 <main><article data-message-author-role="assistant">Paper separates pigments.</article></main>
 <textarea id="main">Original draft</textarea>
 <script>
@@ -21,10 +21,14 @@ window.chrome={storage:{local:{get:async()=>demo,set:async data=>{
  Object.assign(demo,structuredClone(data))
  if(location.search==='?restore') sessionStorage.setItem('testBranches',JSON.stringify(demo))
 }}},runtime:{
- sendMessage:async()=>({used:4,records:Array.from({length:4},()=>({at:Date.now(),outcome:'Answered',route:'lite',ms:782,tokens:130,input:119,output:11})),model:'lite',routes:[{id:'lite',label:'NVIDIA · Lightning',used:0}]}),onMessage:{addListener(){}},connect(){
+ sendMessage:async()=>({connected:true}),onMessage:{addListener(){}},connect(){
   let receive
   return {onDisconnect:{addListener(){}},onMessage:{addListener(fn){receive=fn}},disconnect(){},
-  postMessage(v){calls.push(v);receive({chunk:fixtureReply});receive({done:true})}}
+  postMessage(v){calls.push(v);receive({chunk:fixtureReply});receive({usage:{ms:1200,tokens:100},
+   sources:[
+    {title:'Reference notes',url:'https://example.com/notes'},
+    {title:'Artisan bread baking',url:'https://www.kingarthurbaking.com/blog/2017/02/28/artisan-bread-baking'}
+   ].filter(source=>fixtureReply.includes(source.url))});receive({done:true})}}
  }
 }}
 // Simulate a chat site's capture-phase type-to-focus shortcut.

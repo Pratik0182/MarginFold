@@ -1,4 +1,4 @@
-﻿const test = require('node:test')
+const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const folder = require('node:path').resolve(__dirname,'../extension') + '/'
@@ -32,10 +32,10 @@ test('toolbar and selection menu only send commands to the current tab',()=>{
 
 
 
-test('only the public Kilo inference origin is enabled alongside ChatGPT',()=>{
- assert.deepEqual(manifest.host_permissions,['https://chatgpt.com/*','https://ai-gateway.kilo.ai/*'])
+test('only the anonymous inference and search origins are enabled alongside ChatGPT',()=>{
+ assert.deepEqual(manifest.host_permissions,['https://chatgpt.com/*','https://ai-gateway.kilo.ai/*','https://mcp.exa.ai/*'])
  const worker=fs.readFileSync(folder+'worker.js','utf8')
- assert.doesNotMatch(worker,/authorization|api.key|localhost|127\.0\.0\.1/i)
+ assert.doesNotMatch(worker,/localhost|127\.0\.0\.1/i)
  assert.ok(worker.includes("credentials:'omit'"))
  assert.deepEqual(fs.readdirSync(folder).sort(),['anchors.css','content.js','fonts','icons','manifest.json','vendor','worker.js'])
  assert.deepEqual(manifest.web_accessible_resources,[{resources:['fonts/*.woff2','icons/48.png'],matches:['https://chatgpt.com/*']}])

@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const host = document.createElement('branch-panel')
   document.body.append(host)
   const root = host.attachShadow({mode:'closed'})
@@ -74,8 +74,7 @@
   iframe:focus-within,iframe:focus{border-color:var(--green)}
   #tools iframe{height:36px;flex:1}
   #composer{flex:none}
-  #composer footer{padding-top:8px}
-  #composer footer button[type=button]{font-size:12px;padding:6px;color:var(--green)}
+  #composer footer{padding-top:8px;gap:8px}
   button:focus-visible{outline:2px solid var(--green)}
   @media(prefers-reduced-motion:no-preference){button{transition:background .14s ease}}
   #delete,#confirm{color:light-dark(#ad3831,#ffaca4);margin-left:auto}
@@ -83,7 +82,6 @@
   #stop{margin:12px}
   button:disabled{cursor:default;opacity:.5}
   .model{color:var(--green);font-weight:600;max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #route{font:400 11px "Branch Source Code Pro",Consolas, monospace;color:var(--green);background:var(--soft);padding:7px 10px;border:0;border-radius:9px;cursor:pointer;max-width:74%}
 
   header,footer,.entry,.topic,blockquote div{display:flex;align-items:center}
   header{padding:var(--header-top-padding) 20px 8px 14px;gap:6px}
@@ -124,14 +122,29 @@
   #tools{font-size:12px}
   #tools #delete{border-top:1px solid var(--line);border-radius:0}
   .user{background:light-dark(#c2ecd9,#264d41)}
-  #composer footer button{font-size:12px;padding:5px 16px}
   .more:hover,.more[aria-expanded=true],.fold:hover{background:var(--line)}
   #composer:not(:empty){border-top:1px solid var(--line)}
-  #composer form{padding:10px;margin:14px;border:1px solid var(--line);border-radius:13px}
+  #composer form{padding:7px 9px;margin:8px 10px;border:1px solid var(--line);border-radius:13px}
   #composer form:focus-within{border-color:var(--green)}
-  #composer iframe{border:none;height:49px}
-  #composer #route{background:var(--paper);padding:5px 0;max-width:70%}
-  #composer footer button{padding:5px 16px;color:var(--paper);background:var(--green)}
+  #composer iframe{border:none;height:42px}
+  #composer footer{padding-top:3px}
+  #composer .attach,#composer .send{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%}
+  #composer .attach{color:inherit;background:var(--soft);border:1px solid var(--line)}
+  #composer .attach:hover{background:var(--line)}
+  #composer .send{color:var(--paper);background:var(--green)}
+  #composer .send:hover{filter:brightness(1.12)}
+  #composer :is(.attach,.send,.remove-image) svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .attachment-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:3px 4px 7px}
+  .attachment-preview{position:relative;min-width:0;border-radius:12px;outline-offset:2px}
+  .attachment-preview img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--card);border:1px solid var(--line);border-radius:inherit}
+  .attachment-preview .remove-image{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;width:25px;height:25px;padding:0;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:50%}
+  .attachment-preview .remove-image:hover{background:var(--line)}
+  #composer .remove-image svg{width:13px;height:13px}
+  .attachment-name{position:absolute;z-index:1;left:0;bottom:calc(100% + 7px);max-width:min(190px,54vw);padding:3px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:6px;font-size:11px;visibility:hidden;pointer-events:none}
+  .attachment-preview:nth-child(n+3) .attachment-name{left:auto;right:0}
+  .attachment-preview:is(:hover,:focus-within) .attachment-name{visibility:visible}
+  .ask-data,.attachment-status{display:block;font-size:10px;line-height:1.3;margin-top:4px}
+  .attachment-status:empty{display:none}
   .source,blockquote div{font:400 11px/1.5 "Branch Source Code Pro",Consolas,monospace;color:var(--green)}
   #stream{border-left:2px solid var(--green);padding-left:12px}
   .error{padding:10px;border-left:3px solid #d99434}
@@ -141,7 +154,12 @@
   blockquote div{justify-content:space-between;margin-bottom:4px}
   blockquote button{padding:0;font:inherit;color:inherit}
   p{white-space:pre-wrap}
-  .user{padding:6px 13px;width:fit-content;max-width:90%;margin-left:auto;border-radius:9px 9px 2px 9px;background:light-dark(#c2ecd9,#264d41);color:var(--green)}
+  .user{padding:7px 12px;width:fit-content;max-width:86%;margin:10px 0 14px auto;border-radius:13px 13px 4px 13px;background:light-dark(#c2ecd9,#264d41);color:var(--green)}
+  .sent-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(83%,320px);margin:12px 0 0 auto}
+  .sent-images:has(img:only-child){grid-template-columns:minmax(0,1fr);max-width:260px}
+  .sent-images img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--soft);border:1px solid var(--line);border-radius:12px}
+  .sent-images img:only-child{max-height:min(30dvh,220px)}
+  .sent-images+.user{margin-top:6px}
   form{border-top:1px solid var(--line);padding:10px}
   textarea{width:100%;resize:vertical;max-height:18vh}
   footer{padding:0;justify-content:space-between}
@@ -151,7 +169,7 @@
   mark{background:light-dark(#c2ecd9,#285646);color:inherit;cursor:pointer;border-radius:3px}
   mark:hover{background:#21b49b77}
   blockquote{max-height:100px;overflow:auto;white-space:pre-wrap}
-  .assistant{user-select:text}
+  .assistant{user-select:text;width:100%;min-width:0;margin-inline:0}
   .prose :is(h1,h2,h3,h4,h5,h6){font-size:15px;line-height:1.35;margin:14px 0 6px;font-weight:650}
   .prose strong{font-weight:700}
   .prose p{white-space:normal;margin:6px 0 11px}
@@ -159,16 +177,31 @@
   .prose li{margin:4px 0}
   .prose blockquote{white-space:normal;max-height:none;border-left:3px solid var(--green)}
   .prose a{color:var(--green)}
+  .prose .source-citation{display:inline-block;max-width:min(140px,55%);padding:0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;border-radius:6px;background:var(--soft);font-size:10px;text-decoration:none}
+  .prose .source-citation:hover{text-decoration:underline}
   .prose code{font:12px/1.5 "Branch Source Code Pro",monospace;background:var(--soft);padding:2px 4px;border-radius:4px}
   .prose pre,.assistant table{display:block;overflow:auto;background:var(--soft);padding:8px;border-radius:8px}
   .prose pre code{padding:0}
   .prose :is(td,th){padding:5px;border-bottom:1px solid var(--line)}
   .prose hr{border:0;border-top:1px solid var(--line)}
+  .reply-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+  .reply-card{display:flex;flex-direction:column;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}
+  .reply-card a{color:inherit;text-decoration:none}
+  .reply-card a:hover{text-decoration:underline}
+  .reply-card strong,.reply-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .reply-card strong{font-size:12px;font-weight:600}
+  .reply-card small{color:var(--green);font-size:10px}
+  .reply-card button{width:100%;padding:4px;margin-bottom:5px;background:var(--soft);font-size:11px}
+  .reply-card img{display:block;width:100%;height:72px;object-fit:contain;margin-bottom:5px;border-radius:5px;background:var(--card)}
   #empty{padding:0 16px 16px}
   #tools button:hover,.copy:hover{color:var(--green)}
   .copy{padding:6px 9px;font:400 11px "Branch Recursive",sans-serif;margin-top:6px}
   .copy:before{content:"";display:inline-block;width:6px;height:8px;border:1px solid;border-radius:1px;box-shadow:-2px 2px 0 -1px var(--card),-3px 3px 0 -1px currentColor;margin-right:7px}
   .assistant{margin-bottom:4px}
+  .reply-quote{display:flex;align-items:center;gap:6px;max-width:100%;margin:4px 0;padding:3px 6px;border-left:2px solid var(--green);border-radius:4px;background:var(--soft);font-size:11px}
+  .reply-quote button{min-width:0;padding:4px;background:none;color:inherit}
+  .reply-quote .quoted-text{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  article .reply-quote{width:min(86%,280px);margin-left:auto}
   #tools svg,.replyTo svg{width:14px;height:14px;vertical-align:-3px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .replyTo{font:500 12px "Branch Recursive",sans-serif;color:var(--green);padding:6px 9px}
   .topic em{font-weight:400}
@@ -179,6 +212,7 @@
   @keyframes pulse{50%{opacity:.62}}
   @media(prefers-reduced-motion:reduce){#stream{animation:none}}
   #selectionBar{display:flex;align-items:center;background:var(--paper);border-radius:12px;padding:3px;gap:4px}
+  #selectionBar.docked{position:static;flex:none;align-self:center;box-shadow:none;margin:3px 6px}
   #selectionBar:has(#reply[hidden]){display:none}
   #reply{font-size:12px;box-shadow:none}
   .palette{display:flex;align-items:center;padding:3px;justify-content:space-evenly}
@@ -257,15 +291,28 @@
     chosen=undefined
   })
   bar.onmousedown=e=>e.preventDefault()
-  let status, selected='lightning', choiceChanged=false, refreshing=false
-  function renderStatus() {
-    const routes=status?.routes || []
-
-    const picker=$('#route')
-    if (!picker) return
-    picker.replaceChildren()
-    for (const r of routes) picker.add(new Option(r.label,r.id))
-    picker.value=selected
+  const attachments=new WeakMap()
+  const loadingAttachments=new WeakSet()
+  const maxImages=4
+  async function imageAttachment(file){
+    if(!/^image\/(?:jpeg|png|webp)$/.test(file.type) || file.size>12*1024*1024)
+      throw Error('Choose a PNG, JPEG, or WebP image under 12 MB.')
+    const image=await createImageBitmap(file)
+    try{
+      const canvas=document.createElement('canvas')
+      for(const edge of [1200,850,600]){
+        const scale=Math.min(1,edge/Math.max(image.width,image.height))
+        canvas.width=Math.max(1,Math.round(image.width*scale))
+        canvas.height=Math.max(1,Math.round(image.height*scale))
+        const context=canvas.getContext('2d',{alpha:false})
+        context.fillStyle='#fff'
+        context.fillRect(0,0,canvas.width,canvas.height)
+        context.drawImage(image,0,0,canvas.width,canvas.height)
+        const url=canvas.toDataURL('image/jpeg',0.78)
+        if(url.length<=220000) return url
+      }
+      throw Error('This image is too large. Try a smaller crop.')
+    }finally{image.close()}
   }
   const runtimeId=chrome.runtime.id
   let expired=false
@@ -274,7 +321,6 @@
     if(expired) return false
     if(/extension context invalidated/i.test(error?.message) || chrome.runtime?.id!==runtimeId){
       expired=true
-      status={error:reconnect}
       $('#empty').textContent=reconnect
       $('#empty').hidden=false
       $('#rail').title=reconnect
@@ -293,19 +339,6 @@
       }
     }
   }
-  async function updateStatus() {
-    if (refreshing || !available()) return
-    refreshing=true
-    try {
-      status=await chrome.runtime.sendMessage({status:true})
-      if (!choiceChanged && status.model) selected=status.model
-    } catch(error){available(error);status={error:reconnect}}
-    finally {refreshing=false}
-    renderStatus()
-  }
-
-  updateStatus()
-  window.addEventListener('focus',()=>{if(open) updateStatus()})
   const selector = '[data-message-author-role]'
   const turnSelector = 'article,[data-testid^="conversation-turn-"],[data-turn],.markdown'
   const excluded = 'nav,aside,header,footer,form,input,textarea,button,[role="textbox"],[contenteditable="true"],[role="complementary"],[aria-label*="side chat" i],[data-testid*="side-chat" i],[data-testid*="sidechat" i]'
@@ -325,26 +358,39 @@
     const node = range?.startContainer
     const element = node?.nodeType === Node.TEXT_NODE ? node.parentElement : node
     const area = element?.closest('main,[role="main"]') || document.querySelector('main,[role="main"]')
-    const turns = messages().filter(el => el.getClientRects().length && (!area || area.contains(el)))
-    const context = turns.map(el => ({
-      role:el.dataset.messageAuthorRole || el.dataset.turn || 'assistant',
-      content:el.innerText.trim()
-    })).filter(t => t.content && ['user','assistant'].includes(t.role))
-    if (!area || (context.length && (!node || turns.some(el => el.contains(node))) &&
-        context.some(t => t.role === 'user'))) return context
-
-    // Some layouts have no turn wrappers. Read only the main region containing
-    // the anchor, leaving controls, other panels and unsent drafts out.
-    const skip = excluded + ',[hidden],[aria-hidden="true"],[contenteditable],script,style,template,[role="dialog"],[role="navigation"],[role="complementary"],[role="button"]'
-    const walker = document.createTreeWalker(area,NodeFilter.SHOW_TEXT)
-    const lines = []
-    while (walker.nextNode()) {
-      const text = walker.currentNode
-      const parent = text.parentElement
-      if (!text.data.trim() || parent.closest(skip) || !parent.checkVisibility({visibilityProperty:true})) continue
-      lines.push(text.data.trim())
+    const scope=area || document.body
+    const wrapped=scope.querySelector(selector+','+turnSelector)
+    const skip=excluded+',branch-panel,[hidden],[aria-hidden="true"],[contenteditable],script,style,template,[role="dialog"],[role="navigation"],[role="toolbar"],[role="button"]'
+    const context=[]
+    let previousOwner,previousBlock,parts=[]
+    function flush(){
+      if(!parts.length) return
+      const role=previousOwner.dataset.messageAuthorRole || previousOwner.dataset.turn
+      const content=parts.join('').trim()
+      if(content) context.push({role:role==='user' || role==='assistant' ? role : 'transcript',content})
+      parts=[]
     }
-    return lines.length ? [{role:'transcript',content:lines.join('\n')}] : context
+    // A turn can contain both a labelled answer and unlabelled source text
+    // such as its heading. Walk in reading order and preserve role boundaries.
+    const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT)
+    while(walker.nextNode()){
+      const text=walker.currentNode
+      const parent=text.parentElement
+      if(!parent || parent.closest(skip) || !parent.checkVisibility({visibilityProperty:true})) continue
+      const labelled=parent.closest(selector)
+      if(labelled && !['user','assistant'].includes(labelled.dataset.messageAuthorRole)) continue
+      const block=parent.closest('p,li,pre,tr,th,td,h1,h2,h3,h4,h5,h6,div,section,article') || parent
+      const owner=labelled || parent.closest(turnSelector) ||
+        (area && (wrapped ? parent.closest('p,li,pre,table,h1,h2,h3,h4,h5,h6') : block))
+      if(!owner) continue
+      if(owner!==previousOwner) flush()
+      else if(block!==previousBlock) parts.push('\n')
+      parts.push(text.data)
+      previousOwner=owner
+      previousBlock=block
+    }
+    flush()
+    return context
   }
   function anchorElement(element) {
     if (!element || element.closest(excluded)) return null
@@ -416,27 +462,67 @@
   }
 
   const pattern=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\((.+?)\\\)|(?<!\\)\$([^\n$]+?)\$/g
+  function equationNode(raw,tex,block){
+    const node=document.createElement('span')
+    node.className=block?'formula block':'formula'
+    node.dataset.source=raw
+    try{
+      katex.render(tex,node,{output:'mathml',displayMode:block,trust:false,maxExpand:500,maxSize:20})
+      return node
+    }catch{}
+  }
   function mathText(parent,text){
     let cursor=0
     for(const match of text.matchAll(pattern)){
       const block=!!(match[1]||match[2])
-      const node=document.createElement('span')
-      node.className=block?'formula block':'formula'
-      node.dataset.source=match[0]
-      try{
-        katex.render(match.slice(1).find(Boolean),node,{output:'mathml',displayMode:block,trust:false,maxExpand:500,maxSize:20})
-      }catch{continue}
+      const node=equationNode(match[0],match.slice(1).find(Boolean),block)
+      if(!node) continue
       parent.append(text.slice(cursor,match.index),node)
       cursor=match.index+match[0].length
     }
     parent.append(text.slice(cursor))
   }
-  const markdown=markdownit({html:false,breaks:true})
-  // Build DOM from tokens so model output cannot inject HTML or load remote images.
-  function formatted(parent,content){
+  // Recognize arithmetic notation in older plain-text replies. Store the raw
+  // substring on the math node so copy and existing branch anchors stay valid.
+  function legacyEquation(line){
+    const prefix=line.match(/^(?:\s*[-*]\s+)?(?:\*\*)?[\p{L}][\p{L}\p{N} ()/-]{0,46}:(?:\*\*)?\s*/u)?.[0] || ''
+    const expression=line.slice(prefix.length)
+    const raw=expression.split(/,\s*(?=(?:where|using|with|for)\b)/i)[0].trim()
+    if(!raw.includes('=') || !/[Σ∑μλσθβ∈×²³ᵀ_^]|\|\|/.test(raw) ||
+      raw.length>220 || /[^\p{L}\p{N} \t=+×∑∈*\/(){}[\]|.,^_−-]/u.test(raw) ||
+      /\b(?!(?:argmin|argmax|min|max|ReLU|softmax|sigmoid|log|exp|in)\b)[a-z]{3,}\b/i.test(raw)) return
+    const greek={Σ:'Sigma',μ:'mu',λ:'lambda',σ:'sigma',θ:'theta',β:'beta'}
+    const tex=raw.replace(/Σ(?=_)/g,'\\sum').replace(/∑/g,'\\sum ')
+      .replace(/[Σμλσθβ]/g,ch=>'\\'+greek[ch]+' ')
+      .replace(/\bin\b|∈/g,'\\in ').replace(/×/g,'\\times ').replace(/−/g,'-')
+      .replace(/\|\|([^|]+)\|\|/g,'\\lVert $1 \\rVert')
+      .replace(/[²³ᵀ]/g,ch=>({'²':'^{2}','³':'^{3}','ᵀ':'^{\\mathsf T}'}[ch]))
+      .replace(/\b(argmin|argmax|min|max|ReLU|softmax|sigmoid|log|exp)(?=_|\b)/g,'\\operatorname{$1}')
+      .replace(/\(1\/\(([^()]+)\)\)/g,'\\frac{1}{$1}')
+    return {start:prefix.length+expression.indexOf(raw),raw,tex}
+  }
+  const markdown=markdownit({html:false,breaks:true,linkify:true})
+  // Draw trusted element types. Remote previews load only when requested.
+  function formatted(parent,content,images){
     const formulas=[]
-    const masked=content.replace(/\uE000/g,'\uFFFD').replace(pattern,m=>'\uE000'+(formulas.push(m)-1)+'\uE001')
-    const restore=s=>s.replace(/\uE000(\d+)\uE001/g,(_,i)=>formulas[i])
+    const marker=(raw,tex)=>'\uE000'+(formulas.push({raw,tex})-1)+'\uE001'
+    const masked=content.replace(/\uE000/g,'\uFFFD').replace(pattern,raw=>marker(raw)).split('\n').map(line=>{
+      if(line.includes('\uE000') || line.includes('`') || /^ {4}|^\t/.test(line)) return line
+      const equation=legacyEquation(line)
+      return equation ? line.slice(0,equation.start)+marker(equation.raw,equation.tex)+line.slice(equation.start+equation.raw.length) : line
+    }).join('\n')
+    const restore=s=>s.replace(/\uE000(\d+)\uE001/g,(_,i)=>formulas[i].raw)
+    function drawText(container,text){
+      let cursor=0
+      for(const match of text.matchAll(/\uE000(\d+)\uE001/g)){
+        container.append(text.slice(cursor,match.index))
+        const {raw,tex}=formulas[match[1]]
+        if(tex) container.append(equationNode(raw,tex,true) || raw)
+        else mathText(container,raw)
+        cursor=match.index+match[0].length
+      }
+      container.append(text.slice(cursor))
+    }
     function draw(tokens,container){
       let current=container
       for(const t of tokens){
@@ -452,15 +538,60 @@
               current.rel='noopener noreferrer'
             }
           }
+        }else if(t.type==='image'){
+          const url=t.attrGet('src')
+          if(images && /^https?:\/\//i.test(url)) images.push({url,title:t.attrGet('title') || restore(t.content),preview:true})
+          if(t.content) mathText(current,restore(t.content))
         }else if(t.type==='code_inline') add(current,'code',restore(t.content))
         else if(t.type==='fence'||t.type==='code_block') add(add(current,'pre',''),'code',restore(t.content))
         else if(t.type==='hr') add(current,'hr','')
         else if(t.type.endsWith('break')){add(current,'br','');current.append('\n')}
-        else if(t.content) mathText(current,restore(t.content))
+        else if(t.content) drawText(current,t.content)
         if(t.block && t.nesting===0) current.append('\n')
       }
     }
     draw(markdown.parse(masked,{}),parent)
+  }
+  function renderReplyCards(log,reply,images,sources=[]){
+    const fetched=new Set(sources.map(source=>source.url))
+    const links=[...reply.querySelectorAll('a[href]')].map(link=>{
+      if(fetched.has(link.href) || fetched.has(link.getAttribute('href'))){
+        link.classList.add('source-citation')
+        link.title=link.textContent
+      }
+      return {url:link.href,title:link.textContent}
+    })
+    const cards=new Map()
+    for(const item of [...images,...links,...sources]){
+      let url
+      try{url=new URL(item.url)}catch{continue}
+      if(!['http:','https:'].includes(url.protocol) || cards.has(url.href)) continue
+      cards.set(url.href,{...item,url})
+      if(cards.size===6) break
+    }
+    if(!cards.size) return
+    const row=add(log,'div','','reply-cards')
+    for(const {url,title,preview} of cards.values()){
+      const card=add(row,'div','','reply-card')
+      if(preview && url.protocol==='https:'){
+        const load=add(card,'button','Show image')
+        load.type='button'
+        load.onclick=()=>{
+          const image=document.createElement('img')
+          image.alt=title || 'Reply image'
+          image.referrerPolicy='no-referrer'
+          image.onerror=()=>{image.replaceWith(load);load.textContent='Retry image';load.focus()}
+          load.replaceWith(image)
+          image.src=url.href
+        }
+      }
+      const link=add(card,'a','')
+      link.href=url.href
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      add(link,'strong',title.trim() || url.hostname)
+      add(link,'small',url.hostname)
+    }
   }
   function sourceText(range){
     const fragment=range.cloneContents()
@@ -509,8 +640,14 @@
       walk(p)
     }
   }
-  function showReply() {
+  let selectionPress
+  function hideSelectionReply(){
     reply.hidden = true
+    selection = undefined
+  }
+  function showReply() {
+    hideSelectionReply()
+    if(selectionPress) return
     const sel = getSelection()
     if (key !== pageKey()) return
     const local = root.getSelection?.()
@@ -528,6 +665,7 @@
     const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement
     const el = nested ? element.closest(".assistant") : anchorElement(element)
     if (!el || !el.contains(range.endContainer)) return
+    if(nested && (!active || !el.closest('article')?.isConnected || active.history[Number(el.dataset.turn)]?.role!=='assistant')) return
     const raw=nested?sourceText(range):range.toString()
     const quote = raw.trim()
     if (!quote) return
@@ -542,18 +680,58 @@
       {quote,offset,message:el.dataset.messageId,index,fallback,label:sel.toString().trim() || quote}
     const rect = [...range.getClientRects()].filter(r => r.bottom > 0 && r.top < innerHeight).at(-1)
     if (!rect) return
+    // Avoid putting the floating action on top of the sidebar on narrow screens.
+    if(bar.parentNode!==root) root.append(bar)
+    bar.classList.remove('docked')
     reply.hidden = false
-    bar.style.left = Math.max(4,Math.min(rect.right,innerWidth-bar.offsetWidth-8))+'px'
+    const sidebar=$('aside').getBoundingClientRect()
+    const leftOfSidebar=sidebar.left-bar.offsetWidth-8
+    if(nested && leftOfSidebar<4){
+      bar.classList.add('docked')
+      $('aside').insertBefore(bar,$('#composer'))
+      return
+    }
+    const left=nested && leftOfSidebar>=4 ? leftOfSidebar : rect.right
+    bar.style.left = Math.max(4,Math.min(left,innerWidth-bar.offsetWidth-8))+'px'
     bar.style.top = Math.max(4,rect.bottom+52 < innerHeight ? rect.bottom+8 : rect.top-46)+'px'
   }
   document.addEventListener('selectionchange',showReply,true)
-  document.addEventListener('pointerup',() => requestAnimationFrame(showReply),true)
+  function selectedRange(){
+    const local=root.getSelection?.()
+    const current=local?.rangeCount && !local.isCollapsed ? local : getSelection()
+    return current.rangeCount && !current.isCollapsed ? current.getRangeAt(0) : null
+  }
+  document.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary || event.button!==0) return
+    const target=event.target===host ? root.elementFromPoint(event.clientX,event.clientY) : event.target
+    if(target?.closest('#selectionBar')) return
+    const range=selectedRange()
+    selectionPress={id:event.pointerId,range:range?.cloneRange(),
+      control:Boolean(target?.closest('button,a,input,textarea,iframe,[role="button"]'))}
+    hideSelectionReply()
+  },true)
+  document.addEventListener('pointerup',event=>{
+    const press=selectionPress
+    if(!press || press.id!==event.pointerId) return
+    requestAnimationFrame(()=>{
+      if(selectionPress!==press) return
+      selectionPress=undefined
+      const range=selectedRange()
+      const previous=press.range
+      if(press.control || !range || (previous && range.startContainer.getRootNode()===previous.startContainer.getRootNode() &&
+        range.compareBoundaryPoints(Range.START_TO_START,previous)===0 &&
+        range.compareBoundaryPoints(Range.END_TO_END,previous)===0)) return
+      showReply()
+    })
+  },true)
+  document.addEventListener('pointercancel',()=>{selectionPress=undefined},true)
+  window.addEventListener('blur',()=>{selectionPress=undefined;hideSelectionReply()})
   document.addEventListener('scroll',() => {
     if (!reply.hidden) requestAnimationFrame(showReply)
   },true)
   reply.onmousedown = e => e.preventDefault()
   reply.onclick = () => {
-    if (key !== pageKey()) return
+    if (key !== pageKey() || !selection || reply.hidden) return
     active = branches.find(b => b.parent === selection.parent && b.turn === selection.turn && b.fallback === selection.fallback && b.message === selection.message && b.index === selection.index &&
       b.offset === selection.offset && b.quote === selection.quote)
     if (!active) {
@@ -563,23 +741,26 @@
     }
     if(chosen && active.color!==chosen){active.color=chosen;persist()}
     getSelection().removeAllRanges()
-    reply.hidden = true
+    hideSelectionReply()
     endSearch()
     open = true
     render()
     focusComposer()
   }
   chrome.runtime.onMessage?.addListener(msg => {
-    if (msg.reply || msg.toggle) {
+    if (msg.reply) {
       showReply()
       if (!reply.hidden) return reply.click()
     }
-    if (msg.toggle) { open = !open; render() }
+    if (msg.toggle) { hideSelectionReply();open = !open;render() }
   })
   document.addEventListener('click', event => {
     if (!getSelection().isCollapsed || event.target === host ||
         event.target.closest('a,button') || key !== pageKey()) return
+    const hit=document.caretRangeFromPoint?.(event.clientX,event.clientY)
+    if(!hit) return
     for (const [b,range] of ranges) {
+      if(!range.isPointInRange(hit.startContainer,hit.startOffset)) continue
       if (![...range.getClientRects()].some(r => event.clientX >= r.left &&
           event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom)) continue
       active = b
@@ -590,7 +771,7 @@
       break
     }
   })
-  $('#toggle').onclick = $('#close').onclick = () => { open = !open; render() }
+  $('#toggle').onclick = $('#close').onclick = () => { hideSelectionReply();open = !open; render() }
   root.addEventListener('keydown', e => {
     e.stopPropagation()
     if(e.key==='Escape'){
@@ -607,6 +788,42 @@
     el.className = cls
     parent.append(el)
     return el
+  }
+  function renderSentImages(log,urls){
+    const images=urls.filter(url=>typeof url==='string' && /^data:image\/(jpeg|png|webp);base64,/.test(url)).slice(0,maxImages)
+    if(!images.length) return
+    const gallery=add(log,'div','','sent-images')
+    images.forEach((url,index)=>{
+      const image=add(gallery,'img','')
+      image.src=url
+      image.alt=`Attached image ${index+1}`
+      image.decoding='async'
+    })
+  }
+  function quotedAnswer(branch,ref){
+    if(!ref) return
+    const indexed=branch.history[ref.index]
+    const index=ref.turnId && indexed?.turnId!==ref.turnId
+      ? branch.history.findIndex(turn=>turn.role==='assistant' && turn.turnId===ref.turnId)
+      : ref.index
+    const answer=branch.history[index]
+    if(answer?.role==='assistant') return {index,text:answer.content}
+  }
+  function renderQuotedAnswer(parent,log,quote,cancel){
+    if(!quote) return
+    const row=add(parent,'div','','reply-quote')
+    const answer=()=>log.querySelector('.assistant[data-turn="'+quote.index+'"]')
+    const excerpt=(answer()?.innerText || quote.text).replace(/\s+/g,' ').trim()
+    const jump=add(row,'button','Reply to '+excerpt.slice(0,160),'quoted-text')
+    jump.type='button'
+    jump.title=excerpt
+    jump.onclick=()=>answer()?.scrollIntoView({block:'nearest'})
+    if(cancel){
+      const clear=add(row,'button','×')
+      clear.type='button'
+      clear.setAttribute('aria-label','Clear quoted reply')
+      clear.onclick=cancel
+    }
   }
   $('#railNew').onclick = $('#new').onclick = () => {
     endSearch()
@@ -635,6 +852,7 @@
     doc.documentElement.style.colorScheme='light dark'
     input.style.fontVariationSettings='"wght" 400, "CASL" 0, "MONO" 0'
     input.style.color='light-dark(#22333a,#e5f6ff)'
+    if(!single) input.style.scrollbarWidth='thin'
     const style=doc.createElement('style')
     style.textContent='textarea::placeholder,input::placeholder{font-family:"Branch Recursive",sans-serif;font-weight:400;color:light-dark(#557168,#849da1);opacity:1}'
     doc.head.append(style)
@@ -724,7 +942,10 @@
     pin:'M15 3l6 6-3 1-4 5v4l-9-9h4l5-4z M10 14l-7 7',
     rename:'M4 16L16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1z M14 6l4 4',
     delete:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
-    reply:'M9 5l-6 6 6 6 M3 11h10q8 0 8 8'
+    reply:'M9 5l-6 6 6 6 M3 11h10q8 0 8 8',
+    attach:'M12 5v14 M5 12h14',
+    send:'M12 19V5 M5 12l7-7 7 7',
+    remove:'M6 6l12 12 M18 6L6 18'
   }
   function icon(button,id){
     const ns='http://www.w3.org/2000/svg'
@@ -931,26 +1152,31 @@
       }
       mathText(add(quote,'em',''),b.label || b.quote)
     }
-    b.history.forEach(({role,content,source},turn) => {
-      if (source) { const label=add(log,'small',source.split(' ? ')[0].split('/').pop().replace(':free','').replaceAll('-',' '),'source'); label.title=source }
+    b.history.forEach(({role,content,source,elapsedMs,image,images,sources,replyTo},turn) => {
+      const tokens=source?.match(/\d+ tokens$/)?.[0]
+      const duration=Number.isFinite(elapsedMs) ? `Generated in ${(elapsedMs/1000).toFixed(1)} s` : ''
+      if(duration || tokens) add(log,'small',[duration,tokens].filter(Boolean).join(' · '),'source')
+      if(role==='user'){
+        renderQuotedAnswer(log,log,quotedAnswer(b,replyTo))
+        renderSentImages(log,Array.isArray(images) ? images : [image])
+      }
       const p = add(log,role==='assistant'?'div':'p','',role)
+      const replyImages=[]
       if(role==='assistant') p.classList.add('prose')
       p.dataset.turn = turn
       const children = branches.filter(item => !item.whole && item.parent === b.id && (item.turnId ? item.turnId===b.history[turn].turnId : item.turn===turn))
         .sort((x,y) => x.offset-y.offset)
-      if(role==='assistant') formatted(p,content)
+      if(role==='assistant') formatted(p,content,replyImages)
       else mathText(p,content)
       if(children.length) highlightReplies(p,children,content)
       if(role==='assistant'){
+        renderReplyCards(log,p,replyImages,sources)
         const respond=add(log,'button','Reply','replyTo')
         icon(respond,'reply')
-        respond.title='Start a new branch under this answer'
+        respond.title='Quote this answer in the current branch'
         respond.onclick=()=>{
-          if(key!==pageKey() || active!==b) return
-          const quote=content.trim()
-          active={id:crypto.randomUUID(),parent:b.id,turn,turnId:b.history[turn].turnId,whole:true,quote,history:[]}
-          branches.push(active)
-          b.folded=false
+          if(key!==pageKey() || active!==b || waiting.has(b)) return
+          b.replyTo={index:turn,...(b.history[turn].turnId ? {turnId:b.history[turn].turnId} : {})}
           persist()
           render()
           focusComposer()
@@ -964,9 +1190,11 @@
       }
     })
     if (waiting.has(b)) {
-      add(log,'p',b.question,'user')
       const job = waiting.get(b)
-      add(log,'small',job.source || 'Kilo','source').id='liveModel'
+      renderQuotedAnswer(log,log,quotedAnswer(b,b.replyTo))
+      renderSentImages(log,job.images)
+      mathText(add(log,'p','','user'),b.question)
+      add(log,'small',job.source || 'Reply','source').id='liveModel'
       const stream=add(log,'div','','prose')
       stream.id='stream'
       if(job.answer) formatted(stream,job.answer)
@@ -978,6 +1206,13 @@
       if (errors.has(b)) add(log,'p',errors.get(b),'error')
       else if (b.question) add(log,'small','Unfinished question. Check before resending.')
       const form = add($('#composer'),'form','')
+      renderQuotedAnswer(form,log,quotedAnswer(b,b.replyTo),()=>{
+        delete b.replyTo
+        persist()
+        render()
+        focusComposer()
+      })
+      const previews=add(form,'div','','attachment-list')
       const input = field(form)
       input.rows = 2
       input.required = true
@@ -987,25 +1222,84 @@
         b.draft=input.value
         persist()
       }
-      const disclosure=add(form,'small','Ask sends your question, relevant ChatGPT conversation text, and this branch’s history to Kilo and its model providers.')
-      disclosure.id='data-disclosure'
       const footer = add(form,'footer','')
-      const picker=add(footer,'select','')
-      picker.id='route'
-      picker.setAttribute('aria-label','Preferred model · automatic fallback')
-      picker.onchange=async()=>{
-        if(!available()) return
-        selected=picker.value
-        choiceChanged=true
-        try{await chrome.runtime.sendMessage({select:selected})}catch(error){available(error)}
-        renderStatus()
-      }
-      renderStatus()
-      const submit = add(footer,'button',errors.has(b) ? 'Retry' : 'Ask')
+      const picker=add(form,'input','')
+      picker.type='file'
+      picker.accept='image/png,image/jpeg,image/webp'
+      picker.multiple=true
+      picker.hidden=true
+      const attach=add(footer,'button','','attach')
+      attach.type='button'
+      attach.title='Attach images (up to '+maxImages+')'
+      attach.setAttribute('aria-label','Attach images')
+      attach.onclick=()=>picker.click()
+      icon(attach,'attach')
+      const submit = add(footer,'button','','send')
+      submit.type='submit'
+      const sendLabel=errors.has(b) ? 'Retry question' : 'Send question'
+      submit.setAttribute('aria-label',sendLabel)
+      icon(submit,'send')
+      const attachmentStatus=add(form,'small','','attachment-status')
+      attachmentStatus.setAttribute('aria-live','polite')
+      const disclosure=add(form,'small','Chat and images go to Kilo. Web queries go to Exa.','ask-data')
+      disclosure.id='data-disclosure'
       submit.setAttribute('aria-describedby','data-disclosure')
 
-      submit.title = 'Enter to send · Shift+Enter for a new line'
-      form.onsubmit = e => { e.preventDefault(); ask(b,input.value.trim()) }
+      function showAttachments(message=''){
+        const items=attachments.get(b) || []
+        const loading=loadingAttachments.has(b)
+        attach.disabled=loading || items.length>=maxImages
+        submit.disabled=loading
+        attachmentStatus.textContent=message || (items.length ? `${items.length}/${maxImages} images` : '')
+        previews.replaceChildren()
+        previews.hidden=!items.length
+        for(const attachment of items){
+          const preview=add(previews,'div','','attachment-preview')
+          const image=add(preview,'img','')
+          image.src=attachment.url
+          image.alt=attachment.name
+          add(preview,'span',attachment.name,'attachment-name').setAttribute('aria-hidden','true')
+          const remove=add(preview,'button','','remove-image')
+          remove.type='button'
+          remove.disabled=loading
+          remove.setAttribute('aria-label','Remove '+attachment.name)
+          icon(remove,'remove')
+          remove.onclick=()=>{
+            attachments.set(b,items.filter(item=>item!==attachment))
+            showAttachments()
+            attach.focus()
+          }
+        }
+      }
+      showAttachments()
+      const attachFiles=async files=>{
+        if(!files.length || loadingAttachments.has(b)) return
+        const items=(attachments.get(b) || []).slice()
+        const room=maxImages-items.length
+        if(!room){showAttachments('Up to '+maxImages+' images per question.');return}
+        loadingAttachments.add(b)
+        showAttachments('Preparing images…')
+        let message=files.length>room ? 'Only '+maxImages+' images can be attached.' : ''
+        try {
+          for(const file of files.slice(0,room)){
+            try{items.push({url:await imageAttachment(file),name:file.name || 'Pasted image'})}
+            catch(error){message=error.message || 'Could not read an image.'}
+          }
+          attachments.set(b,items)
+        }finally{
+          loadingAttachments.delete(b)
+          picker.value=''
+          if(form.isConnected) showAttachments(message)
+          else if(active===b && open) render()
+        }
+      }
+      picker.onchange=()=>attachFiles([...picker.files])
+      input.onpaste=e=>{
+        const files=[...e.clipboardData.files].filter(item=>item.type.startsWith('image/'))
+        if(files.length){e.preventDefault();attachFiles(files)}
+      }
+      submit.title = sendLabel+' · Enter to send'
+      form.onsubmit = e => { e.preventDefault(); if(!loadingAttachments.has(b)) ask(b,input.value.trim()) }
     }
     log.scrollTop = log.scrollHeight
     const card=log.parentElement
@@ -1088,18 +1382,14 @@
           job.source=''
           if(active===b && open) $('#stream')?.classList.remove('live')
         }
-        if (msg.usage?.tokens!=null) job.source+=' · '+msg.usage.tokens+' tokens'
+        if (msg.usage?.tokens!=null) job.source=msg.usage.tokens+' tokens'
+        if (Number.isFinite(msg.usage?.ms)) job.elapsedMs=msg.usage.ms
         if (msg.stage) {
           job.stage=msg.stage
           if (active===b && open && $('#stream')) $('#stream').textContent=job.stage
         }
-        if (msg.route || msg.actualModel) {
-          if (msg.route) job.route=msg.route
-          const label=status?.routes?.find(r=>r.id===job.route)?.label || 'Kilo'
-          job.source=msg.actualModel || label
-          if (active===b && open && $('#liveModel')) $('#liveModel').textContent=job.source
-        }
         if (msg.answer) job.answer=msg.answer
+        if (Array.isArray(msg.sources)) job.sources=msg.sources
         if (msg.chunk) {
           job.answer += msg.chunk
           if (active === b && open && $('#stream')) {
@@ -1122,31 +1412,34 @@
           port.disconnect()
         }
       })
-      port.postMessage({...prompt,model:job.choice})
+      port.postMessage(prompt)
     })
   }
 
   async function ask(b,question) {
     if(!available()) return
     if (!question || key !== pageKey() || waiting.has(b)) return
-    if (!status?.routes?.some(r=>selected===r.id)) {
-      b.draft=question
-      persist()
-      errors.set(b,status?.error ? status.error+'. Your draft is kept. Try again.' : 'Refresh the page to load the model picker.')
-      render()
-      updateStatus()
-      return
-    }
     const list = branches, storageKey = key
     const path = pathTo(b)
     const context = chatContext(path[0])
-    const chain = path.map(item => ({
-      passage:item.label || item.quote,
-      conversation:item.history
-    }))
-    const prompt = {context,chain,question}
+    const chain = path.map((item,index) => {
+      const child=path[index+1]
+      const lastTurn=child?.turnId
+        ? item.history.findIndex(turn=>turn.turnId===child.turnId)
+        : child?.turn
+      return {
+        passage:item.label || item.quote,
+        conversation:Number.isInteger(lastTurn) && lastTurn>=0 && lastTurn<item.history.length
+          ? item.history.slice(0,lastTurn+1)
+          : item.history
+      }
+    })
+    const target=!b.general && !b.whole ? {type:'selected passage',text:b.quote} : undefined
+    const images=(attachments.get(b) || []).map(attachment=>attachment.url)
+    const quoted=quotedAnswer(b,b.replyTo)
+    const prompt = {context,chain,question,target,images,reply:quoted && {text:quoted.text}}
     const turnId=crypto.randomUUID()
-    const job = {choice:selected,answer:'',cancel:()=>{job.stopped=true}}
+    const job = {answer:'',images,started:performance.now(),cancel:()=>{job.stopped=true}}
     waiting.set(b,job)
     b.question = question
     delete b.draft
@@ -1156,14 +1449,17 @@
       if(!await persist(storageKey,list)) throw Error('Save failed. Your question is kept in this tab.')
       if (job.stopped) throw Error('Stopped.')
       const answer = await requestAnswer(b,job,prompt)
-      b.history.push({role:'user',content:question},{role:'assistant',content:answer,source:job.source,turnId})
+      b.history.push({role:'user',content:question,...(images.length?{images}:{}),...(quoted?{replyTo:b.replyTo}:{})},
+        {role:'assistant',content:answer,source:job.source,...(job.sources?.length?{sources:job.sources}:{}),
+          elapsedMs:job.elapsedMs ?? performance.now()-job.started,turnId})
+      attachments.delete(b)
       delete b.question
+      delete b.replyTo
       await persist(storageKey,list)
     } catch (err) {
       errors.set(b,err.message)
     } finally {
       waiting.delete(b)
-      updateStatus()
       if (branches === list && active===b) {
         const focused = root.activeElement?.closest('#composer')
         render()
