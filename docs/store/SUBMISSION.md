@@ -8,13 +8,17 @@ MarginFold – Threaded Replies for ChatGPT
 
 ### Short description
 
-Highlight a sentence. Start a thread. Ask follow-up questions in an anchored sidebar without losing your place.
+Highlight a passage and ask follow-ups with no separate account.
 
 ### Description
 
-Highlight any passage in a ChatGPT answer and open a follow-up thread beside the original conversation. Select text inside a branch reply to start a child thread, or search branches and jump back to the context that started the discussion.
+Highlight a passage in a ChatGPT answer to ask a follow-up in a sidebar thread. The thread stays attached to that passage so you can return to it later.
 
-MarginFold supports nested replies, colored highlights, branch search, pinned branches, drafts, and Markdown and math in replies. It stores branches in your browser and streams generated replies through Kilo's model gateway. Model availability and rate limits can vary.
+Use Reply to quote an answer in the current thread, or highlight text in an answer to start a nested branch. Search saved branches and organize them with colors, pins, and names.
+
+Attach or paste up to four images in a question. Ask for a web lookup to get a reply with links to sources. Replies support Markdown, tables, and rendered equations, and show their generation time.
+
+MarginFold stores branches in your browser. It uses Kilo for replies and Exa for web lookups. Both work without a separate account. Free service availability and rate limits can vary.
 
 MarginFold is an independent extension and is not affiliated with OpenAI.
 
@@ -33,23 +37,32 @@ Create and manage follow-up threads anchored to selected passages in ChatGPT.
 | `storage` | Saves branch history, highlights, local settings, drafts and recent request diagnostics. |
 | `contextMenus` | Adds Ask in MarginFold to the browser menu for text selected on ChatGPT. |
 | `https://chatgpt.com/*` | Places the sidebar on ChatGPT and accesses the conversation text needed for the branch the user chooses to ask about. |
-| `https://ai-gateway.kilo.ai/*` | Sends user-initiated contextual follow-up requests and receives streamed replies. |
+| `https://ai-gateway.kilo.ai/*` | Sends user-initiated follow-ups with conversation context and attached images. |
+| `https://mcp.exa.ai/*` | Retrieves public sources for user-requested web lookups. |
 | Remote code | JavaScript, styles, fonts, and renderers ship in the archive. The remote endpoint returns model data rendered as text, Markdown and math. |
 | User data | Disclose website content and personal communications. Prompts and chat content may also contain personal information. Review the current dashboard categories against the actual data flow before certifying. |
-| Privacy policy URL | Use the [public MarginFold privacy policy](https://gist.github.com/Pratik0182/d4fa972a064ce2dce3074031b3e5f33a). The [source policy](../PRIVACY-POLICY.md) is also in this repository. |
-| Reviewer test steps | On ChatGPT, open a conversation with a sample answer, select a sentence, and choose Reply in MarginFold. Ask a follow-up. Open Search branches and select the saved thread. No separate MarginFold login is required. |
+| Privacy policy URL | Update the [public MarginFold privacy policy](https://gist.github.com/Pratik0182/d4fa972a064ce2dce3074031b3e5f33a) with the [source policy](../PRIVACY-POLICY.md) before submitting this build. |
+| Reviewer test steps | Open a ChatGPT conversation and highlight a sentence in an answer. Choose Reply in MarginFold and send a question. Use Reply beneath the answer to quote it in the same branch. Highlight part of the answer to create a child branch. Try attaching a sample image, asking to search the web for an official source, and reopening a saved branch from Search branches. |
 
 ## Upload files
 
-- **Extension ZIP** · `MarginFold.zip` from the repository root, with `manifest.json` at its root.
+- **Extension ZIP** · `MarginFold-1.0.3.zip` from the repository root, with `manifest.json` at its root.
 - **Store icon** · [128 × 128 PNG](icon.png).
-- **Screenshot** · [1280 × 800 walkthrough](walkthrough.jpg).
-- **Small promo tile** · [440 × 280 image](promo.jpg).
+- **Screenshots** · five 1280 × 800 images, in listing order
+  1. [Anchored replies](01-anchored-reply.jpg)
+  2. [Nested branches](02-nested-branches.jpg)
+  3. [Quoted replies](03-quoted-reply.jpg)
+  4. [Image attachments](04-image-attachments.jpg)
+  5. [Sources and math](05-sources-and-math.jpg)
+- **Small promo tile** · [440 × 280](promo.jpg).
+- **Marquee banner** · [1400 × 560](marquee.jpg).
+
+The screenshots use the current extension UI with fictional demonstration content. [Branch search preview](search-demo.jpg) is available for the README and support materials.
 
 ## Publish
 
-1. Open the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole) and complete publisher verification, registration and the distribution declarations that apply to the publisher.
-2. Upload the extension ZIP as a new item, then complete Store listing, Privacy practices, and Distribution. Use a public privacy policy URL and a publisher-controlled support contact.
-3. Submit the item for review. After approval and publication, add its official Store URL to the repository README and test installing it from the Store in a clean profile.
+1. Open MarginFold in the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole).
+2. In **Package**, choose **Upload New Package** and select the ZIP. Update the listing and privacy disclosures for web search and image attachments.
+3. Submit the existing item for review. After publication, test the update from the Store in a clean profile.
 
 [Publish documentation](https://developer.chrome.com/docs/webstore/publish) · [Privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) · [Listing images](https://developer.chrome.com/docs/webstore/images)

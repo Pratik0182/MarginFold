@@ -6,7 +6,7 @@
 2. Select text in an answer and choose **Reply in MarginFold**. Pick a color from the selection controls if you want to distinguish it from nearby highlights.
 3. Enter a question in the sidebar and click **Ask**.
 
-Use **Jump to text** to return to the original passage. Click **Reply** beneath an answer to nest another branch. Use **New branch** when the question is about the conversation as a whole.
+Use **Jump to text** to return to the original passage. Click **Reply** beneath an answer to quote it in the same branch. Highlight text in an answer and choose **Reply in MarginFold** to create a nested branch. Use **New branch** when the question is about the conversation as a whole.
 
 | Select text | Follow nested replies |
 | --- | --- |

@@ -26,7 +26,7 @@ node tests/keyboard.test.cjs
 
 The browser fixture uses a temporary Chrome profile on Windows. Set `BRANCH_BROWSER` to the full browser executable path to use Brave or another Chrome installation.
 
-For an optional smoke test, run `node tests/online.test.cjs`. It defaults to Brave on Windows and sends a synthetic question to Kilo. CI uses local fixtures so provider availability does not affect PR checks. Set `PREVIEW=1` before the browser test to write screenshots to the temporary directory.
+For an optional smoke test, run `node tests/online.test.cjs`. It defaults to Brave on Windows and sends synthetic prompts to the anonymous gateway. CI uses local fixtures. Set `PREVIEW=1` before the browser test to write screenshots to the temporary directory.
 
 ## Package for the Chrome Web Store
 
