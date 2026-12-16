@@ -9,7 +9,7 @@ chrome.runtime.onInstalled.addListener(() => {
   })
 })
 
-const route='meta/muse-ember-1.1:free'
+const route='nvidia/nemotron-3.5-super-vl:free'
 const textFallback='upstage/solar-mini-4-5-free'
 const gateway='https://ai-gateway.kilo.ai/api/v1/chat/completions'
 // Leave transport headroom for images and output headroom inside the advertised
@@ -79,7 +79,25 @@ chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
   }
 })
 
-async function attempt(messages,signal,send,record,additionTarget,images) {
+async function availableModels(signal,needsImages,excluded){
+  const response=await fetch('https://ai-gateway.kilo.ai/api/v1/models',{
+    credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+    signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])
+  })
+  if(!response.ok) return []
+  const {data}=await response.json()
+  if(!Array.isArray(data)) return []
+  return data.filter(model=>typeof model?.id==='string' && !excluded.includes(model.id) &&
+    model.isFree===true && ['prompt','completion'].every(key=>['0',0].includes(model.pricing?.[key])) &&
+    Number.isFinite(model.context_length) && model.context_length>12000 &&
+    model.supported_parameters?.includes('max_tokens') &&
+    model.architecture?.input_modalities?.includes('text') &&
+    (!needsImages || model.architecture.input_modalities.includes('image')) &&
+    model.architecture?.output_modalities?.includes('text'))
+    .sort((a,b)=>b.context_length-a.context_length).slice(0,2)
+}
+
+async function attempt(messages,signal,send,record,additionTarget,images,jsonMode=true) {
   const controller=new AbortController()
   const large=jsonBytes(messages)>280000
   let timer,reader
@@ -100,7 +118,9 @@ async function attempt(messages,signal,send,record,additionTarget,images) {
       method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
       signal:AbortSignal.any([signal,controller.signal,AbortSignal.timeout(large?150000:90000)]),
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model:record.route,temperature:0.2,response_format:{type:'json_object'},stream:true,stream_options:{include_usage:true},max_tokens:6000,messages:requestMessages})
+      body:JSON.stringify({model:record.route,temperature:0.2,
+        ...(jsonMode ? {response_format:{type:'json_object'}} : {}),
+        stream:true,stream_options:{include_usage:true},max_tokens:6000,messages:requestMessages})
     })
     record.http=res.status
     if(!res.ok){
@@ -108,7 +128,8 @@ async function attempt(messages,signal,send,record,additionTarget,images) {
       if(retry) record.until=Number.isFinite(Number(retry))?Date.now()+Number(retry)*1000:Date.parse(retry)
       const info=await res.json().catch(()=>null)
       record.contextLimit=res.status===413 || (res.status===400 && /context length|context window|too many tokens/i.test(info?.error?.message || ''))
-      record.sharedLimit=res.status===429 && (Boolean(record.until && record.until>Date.now()+1000) ||
+      const upstreamLimit=info?.error?.metadata?.limit_source==='upstream_provider_shared_pool'
+      record.sharedLimit=res.status===429 && !upstreamLimit && (Boolean(record.until && record.until>Date.now()+1000) ||
         /per[s-]?ip|anonymous|global limit|gateway[s-]?wide/i.test(info?.error?.message || ''))
       throw Error('HTTP '+res.status)
     }
@@ -389,10 +410,9 @@ async function runModel(request,signal,send) {
   let messages=fitPrompt(request,budget,additionTarget)
   let record={at:started,route}
   send({reset:true,stage:'Preparing reply...'})
-  try{
-    let answer
+  async function generate(){
     try{
-      answer=await attempt(messages,signal,send,record,additionTarget,images)
+      return await attempt(messages,signal,send,record,additionTarget,images)
     }catch(error){
       const size=jsonBytes(messages)
       signal.throwIfAborted()
@@ -406,7 +426,33 @@ async function runModel(request,signal,send) {
         if(!images.length && size>fallbackBytes) messages=fitPrompt(request,fallbackBytes,additionTarget)
         send({reset:true,stage:'Retrying reply…'})
       }else throw error
-      answer=await attempt(messages,signal,send,record,additionTarget,images)
+      return attempt(messages,signal,send,record,additionTarget,images)
+    }
+  }
+  try{
+    let answer
+    try{
+      answer=await generate()
+    }catch(error){
+      signal.throwIfAborted()
+      if(record.http!==404) throw error
+      const candidates=await availableModels(signal,images.length>0,[route,record.route]).catch(()=>[])
+      signal.throwIfAborted()
+      if(!candidates.length) throw error
+      for(const model of candidates){
+        record={at:started,route:model.id}
+        const modelBudget=Math.min(budget,Math.floor((model.context_length-6000)*3.4))
+        send({reset:true,stage:'Switching free models…'})
+        try{
+          answer=await attempt(fitPrompt(request,modelBudget,additionTarget),signal,send,record,additionTarget,
+            images,model.supported_parameters.includes('response_format'))
+          break
+        }catch(retryError){
+          signal.throwIfAborted()
+          const canSwitch=record.http===404 || (record.http===429 && !record.sharedLimit) || record.http>=500
+          if(!canSwitch || model===candidates.at(-1)) throw retryError
+        }
+      }
     }
     signal.throwIfAborted()
     record.outcome='Answered'

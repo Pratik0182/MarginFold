@@ -43,13 +43,21 @@ async function test(){
  sessionId=(await call('Target.attachToTarget',{targetId:worker.targetId,flatten:true})).sessionId
  await call('Runtime.enable')
  const simulateFailure=process.env.BRANCH_SIMULATE_OUTAGE==='1'
+ const simulateRemoval=process.env.BRANCH_SIMULATE_MODEL_REMOVAL==='1'
  await evaluate(`(()=>{
   const originalFetch=globalThis.fetch
   globalThis.testRequests=[]
   globalThis.fetch=async (url,options)=>{
-   const request={bytes:new TextEncoder().encode(options.body).length,
+   const request={bytes:new TextEncoder().encode(options.body ?? '').length,
     hasAuthorization:new Headers(options.headers).has('authorization')}
+   if(options.body) request.model=JSON.parse(options.body).model
    testRequests.push(request)
+   if(${simulateRemoval} && testRequests.length===1){
+    const body=JSON.stringify({...JSON.parse(options.body),model:'marginfold-test/retired-model:free'})
+    const response=await originalFetch(url,{...options,body})
+    request.status=response.status
+    return response
+   }
    if(${simulateFailure} && testRequests.length===1){
     request.status=503
     return new Response(null,{status:503})
@@ -194,6 +202,14 @@ async function test(){
   console.log('Input tokens:',input,'Requests:',requests)
   assert.ok(requests.length && requests.every(item=>!item.hasAuthorization))
   if(simulateFailure) assert.deepEqual(requests.map(item=>item.status),[503,200])
+  if(simulateRemoval){
+   assert.ok(requests.length===3 || requests.length===4)
+   assert.equal(requests[0].status,404)
+   assert.equal(requests[1].status,200)
+   assert.equal(requests[1].bytes,0)
+   assert.equal(requests.at(-1).status,200)
+   assert.notEqual(requests[0].model,requests.at(-1).model)
+  }
   assert.ok(chunks>0)
   assert.match(answer,expected,name)
   if(minInput) assert.ok(input>=minInput,'provider reported only '+input+' input tokens')

@@ -198,6 +198,38 @@ test('a provider outage retries text with the same context and no authentication
  assert.notEqual(calls[0].model,calls[1].model)
  assert.deepEqual(calls[0].messages,calls[1].messages)
 })
+test('removed models are replaced from the live catalog while keeping image attachments',async()=>{
+ const image='data:image/png;base64,YQ=='
+ const model=(id,inputs,context_length=256000)=>({
+  id,isFree:true,context_length,pricing:{prompt:'0',completion:'0'},
+  architecture:{input_modalities:inputs,output_modalities:['text']},
+  supported_parameters:['max_tokens','response_format']
+ })
+ const calls=[]
+ const api=fixture(async(url,options)=>{
+  assert.equal(options.credentials,'omit')
+  assert.equal(options.headers?.Authorization,undefined)
+  if(url.endsWith('/models')){
+   assert.equal(options.body,undefined)
+   return Response.json({data:[
+    model('text-only',['text'],1000000),
+    {...model('paid',['text','image'],1000000),pricing:{prompt:'1',completion:'1'}},
+    model('removed-again',['text','image'],700000),
+    model('working-vision',['text','image'])
+   ]})
+  }
+  calls.push(JSON.parse(options.body))
+  if(calls.length===1) return new Response('',{status:404})
+  if(calls.length===2) return Response.json({error:{metadata:{limit_source:'upstream_provider_shared_pool'}}},
+   {status:429,headers:{'retry-after':'5'}})
+  return success()
+ })
+ const events=[]
+ await api.runModel({...req,images:[image]},new AbortController().signal,m=>events.push(m))
+ assert.deepEqual(calls.slice(1).map(call=>call.model),['removed-again','working-vision'])
+ for(const call of calls) assert.deepEqual(call.messages,calls[0].messages)
+ assert.equal(events.at(-1).answer,'Good')
+})
 test('attaches active-branch images and sends updated source text on each question',async()=>{
  const calls=[]
  const api=fixture(async(_,opts)=>{calls.push(JSON.parse(opts.body).messages);return success()})

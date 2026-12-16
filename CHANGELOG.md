@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## 1.0.4
+
+- Find a compatible free model in Kilo’s live catalog when a model is removed. Keep image attachments and try a second candidate if the first is unavailable or rate limited upstream.
+
 ## 1.0.3
 
 - Keep cleared reply quotes from returning when the tab regains focus.
