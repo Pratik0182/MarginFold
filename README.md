@@ -4,7 +4,7 @@
 
 MarginFold adds a sidebar for threaded follow-ups in ChatGPT. Select a passage, choose **Reply in MarginFold**, and ask about it in a branch anchored to the original answer.
 
-[Installation](#installation) · [Usage](#usage) · [Privacy and permissions](docs/privacy.md) · [Development](docs/development.md)
+[Features](#features) · [Installation](#installation) · [Usage](#usage) · [Architecture](#architecture) · [Testing](#testing) · [Privacy](docs/privacy.md)
 
 ## See it in action
 
@@ -14,6 +14,13 @@ MarginFold adds a sidebar for threaded follow-ups in ChatGPT. Select a passage, 
 | <img src="docs/screenshots/highlight.png" width="370" alt="Selected sentence about steam with the MarginFold reply and color controls"> | <img src="docs/screenshots/branch.png" width="330" alt="MarginFold tree showing three nested bread-baking questions"> |
 
 [Quoted replies](docs/store/03-quoted-reply.jpg) · [Image attachments](docs/store/04-image-attachments.jpg) · [Sources and equations](docs/store/05-sources-and-math.jpg) · [Branch search](docs/store/search-demo.jpg)
+
+## Features
+
+- Anchored side-by-side branches linked to any highlighted passage in ChatGPT.
+- Nested child branches, quoted replies, branch search, rename, pin, and color tags.
+- Up to four image attachments per follow-up, plus KaTeX math and Markdown rendering.
+- Browser-local branch history and draft persistence without requiring a separate account.
 
 ## Installation
 
@@ -29,15 +36,22 @@ Install MarginFold in Chrome or Brave from the [Chrome Web Store](https://chrome
 
 The sidebar also lets you rename, pin, color, and delete branches. [See the illustrated guide](docs/usage.md).
 
-## How replies work
+## Architecture and API Routing
 
-Use the send button to ask a follow-up. Click **Attach images** or paste up to four images into the composer. Each reply shows its generation time. MarginFold requires no separate account.
+- [extension/content.js](extension/content.js) & [extension/anchors.css](extension/anchors.css) inject the sidebar, passage anchors, and KaTeX/`markdown-it` message rendering on ChatGPT pages.
+- [extension/worker.js](extension/worker.js) handles Chrome extension runtime messaging (`chrome.runtime.onMessage`), context-menu actions, and inference requests routed to Kilo's anonymous API alongside search grounding.
+- On each **Ask**, MarginFold builds a bounded context from the loaded conversation, selected passage, branch history, question, and attached images. Long conversations may be shortened to fit; see [privacy and permissions](docs/privacy.md).
 
-MarginFold stores branch history and drafts in your browser. On each **Ask**, it reads the loaded conversation again and sends the selected passage, branch history, question and included images to Kilo and its inference provider. Long conversations may be shortened to fit. Free model availability and rate limits can vary. [Privacy and permissions](docs/privacy.md).
+## Testing
+
+Run the worker, routing, and headless browser regression tests with Node.js 24 (see [development guide](docs/development.md) and [CI workflow](.github/workflows/test.yml)):
+
+```powershell
+node --test tests/worker.test.js tests/routing.test.cjs
+node tests/keyboard.test.cjs
+```
 
 ## Support and development
 
 - [Report a bug](https://github.com/Pratik0182/MarginFold/issues) with your browser version, extension version, and steps to reproduce.
-- [Develop, test, or package the extension](docs/development.md).
-
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
