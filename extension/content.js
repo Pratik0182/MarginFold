@@ -763,7 +763,8 @@
       sendResponse?.({ok: true, open})
     } else if (msg.action === 'search') {
       hideSelectionReply()
-      $('#search').click()
+      if ($('#find').hidden) $('#search').click()
+      else if (!open) { open = true; render() }
       sendResponse?.({ok: true, open})
     } else if (msg.action === 'status') {
       sendResponse?.({open, branches: branches.filter(b => !blank(b)).length})
