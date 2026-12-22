@@ -1,0 +1,279 @@
+@font-face {
+  font-family: "Branch Recursive";
+  src: url("fonts/recursive-latin-full-normal.woff2") format("woff2");
+  font-weight: 300 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Branch Libre Baskerville";
+  src: url("fonts/libre-baskerville-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Branch Source Code Pro";
+  src: url("fonts/source-code-pro-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f3fbff, #112328);
+  --card: light-dark(#ffffff, #0c1d22);
+  --soft: light-dark(#def1fa, #20343b);
+  --line: light-dark(#bdcac1, #30454a);
+  --ink: light-dark(#22333a, #e5f6ff);
+  --muted: light-dark(#4e636a, #9cb4bc);
+  --green: light-dark(#006c4d, #72daaf);
+  --wire: light-dark(#56937e, #528a79);
+  --cta-bg: #106951;
+  --cta-hover: #074f40;
+  --warn: light-dark(#ad3831, #ffaca4);
+  font: 400 13px/1.45 "Branch Recursive", "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 304px;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+button,
+a {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(button, a):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.shell {
+  padding: 16px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+/* Header */
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.logo-frame {
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #071b22;
+}
+
+.logo {
+  display: block;
+  width: 28px;
+  height: 28px;
+  transform: scale(1.25);
+}
+
+.wordmark {
+  margin: 0;
+  font: 400 20px/1.1 "Branch Libre Baskerville", Baskerville, Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+.version {
+  font: 400 11px/1 "Branch Source Code Pro", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 8px;
+  flex: none;
+}
+
+.tagline {
+  margin: -5px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* Actions */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.primary-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--cta-bg);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary-btn:hover {
+  background: var(--cta-hover);
+}
+
+.quick-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.secondary-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.secondary-btn:hover {
+  background: var(--soft);
+  border-color: var(--wire);
+  color: var(--green);
+}
+
+.secondary-btn svg {
+  flex: none;
+}
+
+.secondary-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-note {
+  margin: 0;
+  padding: 7px 10px;
+  border-left: 2px solid var(--warn);
+  border-radius: 0 6px 6px 0;
+  background: var(--card);
+  color: var(--warn);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* Footer */
+.footer {
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.repo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 6px;
+  margin-left: -6px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 580;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.repo-link:hover {
+  background: var(--soft);
+  color: var(--green);
+}
+
+.footer-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.footer-nav a {
+  padding: 4px 6px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.footer-nav a:hover {
+  background: var(--soft);
+  color: var(--green);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .primary-btn,
+  .secondary-btn,
+  .repo-link,
+  .footer-nav a {
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+
+  .shell {
+    animation: cardIn 0.14s ease-out;
+  }
+
+  @keyframes cardIn {
+    from {
+      opacity: 0;
+    }
+  }
+}

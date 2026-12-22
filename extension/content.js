@@ -54,9 +54,9 @@
   #results :is(strong,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #results small{font-weight:400}
   @media(prefers-reduced-motion:no-preference){
-    #rail{transition:transform .2s ease;animation:railIn .22s ease-out}
-    #toggle>*,#rail button::after{transition:opacity .16s,transform .2s}
-    @keyframes railIn{from{opacity:0;transform:translateX(16px)}}
+    #rail{transition:transform .24s cubic-bezier(0.05,0.7,0.1,1);animation:railIn .26s cubic-bezier(0.05,0.7,0.1,1)}
+    #toggle>*,#rail button::after{transition:opacity .16s,transform .22s cubic-bezier(0.05,0.7,0.1,1)}
+    @keyframes railIn{from{opacity:0;transform:translate3d(10px,0,0)}}
   }
 
 
@@ -87,7 +87,7 @@
   header{padding:var(--header-top-padding) 20px 8px 14px;gap:6px}
   header strong{font:400 21px Baskerville,"Baskerville Old Face","Branch Libre Baskerville",Georgia,serif}
 
-  aside{top:var(--sidebar-top);right:14px;width:min(330px,95vw);height:min(900px,100dvh - 86px);background:var(--paper);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+  aside{top:var(--sidebar-top);right:14px;width:min(330px,95vw);height:min(900px,100dvh - 86px);background:var(--paper);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;transform-origin:right center}
   nav{overflow:auto;overscroll-behavior:contain;padding:12px 14px 20px;flex:1;scrollbar-width:thin}
   .node{position:relative;padding-top:8px}
   nav>.node:first-child{padding-top:0}
@@ -747,12 +747,27 @@
     render()
     focusComposer()
   }
-  chrome.runtime.onMessage?.addListener(msg => {
+  chrome.runtime.onMessage?.addListener((msg, _sender, sendResponse) => {
     if (msg.reply) {
       showReply()
       if (!reply.hidden) return reply.click()
     }
-    if (msg.toggle) { hideSelectionReply();open = !open;render() }
+    if (msg.toggle) {
+      hideSelectionReply()
+      open = !open
+      render()
+      sendResponse?.({ok: true, open})
+    } else if (msg.action === 'new') {
+      hideSelectionReply()
+      $('#new').click()
+      sendResponse?.({ok: true, open})
+    } else if (msg.action === 'search') {
+      hideSelectionReply()
+      $('#search').click()
+      sendResponse?.({ok: true, open})
+    } else if (msg.action === 'status') {
+      sendResponse?.({open, branches: branches.filter(b => !blank(b)).length})
+    }
   })
   document.addEventListener('click', event => {
     if (!getSelection().isCollapsed || event.target === host ||
@@ -1026,19 +1041,42 @@
   let slide
   function showSidebar(visible){
     if(visible===!sidebar.inert && !sidebar.hidden) return
-    if(!visible && sidebar.hidden) return
-    const start=sidebar.hidden?{transform:'translateX(calc(100% + 16px))',opacity:0}:
-      {transform:getComputedStyle(sidebar).transform,opacity:getComputedStyle(sidebar).opacity}
+    if(!visible && sidebar.hidden){
+      $('#rail').hidden=false
+      return
+    }
+    const closedTransform='translate3d(calc(100% + 18px),0,0)'
+    const openTransform='translate3d(0,0,0)'
+    const current=sidebar.hidden?null:getComputedStyle(sidebar)
+    const start=current?{transform:current.transform,opacity:current.opacity}:{transform:closedTransform,opacity:0}
     slide?.cancel()
     sidebar.inert=!visible
     sidebar.hidden=false
+    if(visible) $('#rail').hidden=true
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+      sidebar.style.willChange=''
       sidebar.hidden=!visible
+      $('#rail').hidden=visible
       return
     }
-    const end=visible?{transform:'translateX(0)',opacity:1}:{transform:'translateX(calc(100% + 16px))',opacity:0}
-    slide=sidebar.animate([start,end],{duration:visible?220:180,easing:'cubic-bezier(.22,.75,.25,1)'})
-    slide.onfinish=()=>{if(!open) sidebar.hidden=true}
+    sidebar.style.willChange='transform, opacity'
+    const end=visible?{transform:openTransform,opacity:1}:{transform:closedTransform,opacity:0}
+    // Material 3 emphasized decelerate (enter) and emphasized accelerate (exit).
+    const anim=sidebar.animate([start,end],{
+      duration:visible?320:200,
+      easing:visible?'cubic-bezier(0.05,0.7,0.1,1)':'cubic-bezier(0.3,0,0.8,0.15)',
+      fill:'forwards'
+    })
+    slide=anim
+    anim.onfinish=()=>{
+      if(slide!==anim) return
+      sidebar.style.willChange=''
+      if(!open){
+        sidebar.hidden=true
+        $('#rail').hidden=false
+      }
+      anim.cancel()
+    }
   }
 
   function render() {
@@ -1049,7 +1087,7 @@
       }
     }
     anchors()
-    $('#rail').hidden=open
+    if(open) $('#rail').hidden=true
     if(!open) endSearch()
     showSidebar(open)
     if(!open){closeMenu();return}

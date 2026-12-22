@@ -1,7 +1,3 @@
-chrome.action.onClicked.addListener(tab => {
-  chrome.tabs.sendMessage(tab.id,{toggle:true}).catch(() => {})
-})
-
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id:'branch-reply',title:'Ask in MarginFold',contexts:['selection'],
