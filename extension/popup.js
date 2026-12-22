@@ -8,6 +8,8 @@
 
   let activeTabId = null
   let labUi = false
+  let pillAnim = null
+  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
   function showNote(message) {
     const note = $('statusNote')
@@ -26,7 +28,45 @@
     $('toggleArrow').setAttribute('d', open ? 'm13 9 3 3-3 3' : 'm15 9-3 3 3 3')
   }
 
-  function applyLabUi(enabled) {
+  // Reference segmented-control pill glide: front edge leaps forward, back edge catches up.
+  function positionPill(targetBtn, animate) {
+    const track = $('pillSwitch')
+    const thumb = $('pillThumb')
+    if (!track || !thumb || !targetBtn) return
+    const tr = track.getBoundingClientRect()
+    const br = targetBtn.getBoundingClientRect()
+    if (!tr.width || !br.width) return
+
+    const toX = br.left - tr.left
+    const toW = br.width
+
+    if (!animate || reducedMotion() || !thumb.animate) {
+      pillAnim?.cancel()
+      track.style.setProperty('--pill-x', `${toX}px`)
+      track.style.setProperty('--pill-w', `${toW}px`)
+      return
+    }
+
+    const curR = thumb.getBoundingClientRect()
+    const fromX = curR.left - tr.left
+    const fromW = curR.width || toW
+    const stretchX = Math.min(fromX, toX)
+    const stretchW = Math.max(fromX + fromW, toX + toW) - stretchX
+
+    pillAnim?.cancel()
+    track.style.setProperty('--pill-x', `${toX}px`)
+    track.style.setProperty('--pill-w', `${toW}px`)
+    pillAnim = thumb.animate([
+      { transform: `translateX(${fromX}px)`, width: `${fromW}px`, offset: 0 },
+      { transform: `translateX(${stretchX}px)`, width: `${stretchW}px`, offset: 0.36 },
+      { transform: `translateX(${toX}px)`, width: `${toW}px`, offset: 1 }
+    ], {
+      duration: 380,
+      easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+    })
+  }
+
+  function applyLabUi(enabled, animate = false) {
     labUi = Boolean(enabled)
     document.documentElement.dataset.ui = labUi ? 'lab' : 'classic'
     $('pillSwitch').dataset.mode = labUi ? 'lab' : 'classic'
@@ -34,10 +74,12 @@
     $('modeLab').setAttribute('aria-pressed', String(labUi))
     $('labToggle').setAttribute('aria-checked', String(labUi))
     $('labHint').textContent = labUi ? 'Experimental transitions active' : 'Stable default UI'
+    positionPill(labUi ? $('modeLab') : $('modeClassic'), animate)
   }
 
   async function setLabUi(enabled) {
-    applyLabUi(enabled)
+    const changed = Boolean(enabled) !== labUi
+    applyLabUi(enabled, changed)
     try {
       await chrome.storage?.local?.set({ [LAB_KEY]: labUi })
     } catch {
@@ -63,10 +105,13 @@
 
     try {
       const saved = await chrome.storage?.local?.get(LAB_KEY)
-      applyLabUi(Boolean(saved?.[LAB_KEY]))
+      applyLabUi(Boolean(saved?.[LAB_KEY]), false)
     } catch {
-      applyLabUi(false)
+      applyLabUi(false, false)
     }
+
+    // Re-align pill cleanly after bundled fonts settle.
+    document.fonts?.ready?.then(() => positionPill(labUi ? $('modeLab') : $('modeClassic'), false))
 
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
