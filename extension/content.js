@@ -239,6 +239,39 @@
     #close .arrow{transition:opacity .14s,transform .14s}
     #close:is(:hover,:focus-visible)::after{transition:opacity .12s .28s}
   }
+  /* Experimental Lab UI (isolated under data-ui="lab", Classic untouched) */
+  :host([data-ui="lab"]){--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-in-out:cubic-bezier(0.77,0,0.175,1)}
+  /* #7 Origin-aware menu */
+  :host([data-ui="lab"]) #tools:not([hidden]){transform-origin:var(--tools-origin,top right);animation:mfMenuIn .17s var(--ease-out)}
+  @keyframes mfMenuIn{from{opacity:0;transform:scale(.92) translateY(-4px)}}
+  /* #8 Search expand */
+  :host([data-ui="lab"]) #find:not([hidden]) form{transform-origin:right center;animation:mfSearchUnroll .24s var(--ease-out)}
+  @keyframes mfSearchUnroll{from{opacity:.3;clip-path:inset(0 0 0 86% round 22px)}}
+  /* #2 Hold to confirm delete */
+  :host([data-ui="lab"]) #confirm.hold-delete{position:relative;overflow:hidden;border:1px solid light-dark(#ad383155,#ffaca455);border-radius:8px;padding:5px 10px;user-select:none;touch-action:none}
+  :host([data-ui="lab"]) #confirm.hold-delete::before{content:'';position:absolute;inset:0;background:light-dark(#ad3831,#ffaca4);opacity:.26;transform-origin:left center;transform:scaleX(var(--hold,0));pointer-events:none}
+  /* #3 Magnetic press feedback */
+  :host([data-ui="lab"]) :is(#reply,#composer .send,#toggle){transition:transform .16s var(--ease-out),background-color .14s ease,filter .14s ease}
+  :host([data-ui="lab"]) :is(#reply,#composer .send,#toggle):active{transform:scale(.96)}
+  /* #5 Skeleton handoff */
+  .mf-skel{display:grid;gap:7px;padding:4px 0}
+  .mf-skel span{display:block;height:10px;border-radius:999px;background:linear-gradient(90deg,var(--soft) 25%,color-mix(in srgb,var(--green) 22%,var(--soft)) 50%,var(--soft) 75%);background-size:220% 100%;animation:mfShimmer 1.2s ease-in-out infinite}
+  .mf-skel span:nth-child(2){width:82%}
+  .mf-skel span:nth-child(3){width:58%}
+  @keyframes mfShimmer{from{background-position:120% 0}to{background-position:-100% 0}}
+  /* #6 Button to progress morph */
+  :host([data-ui="lab"]) #stop.lab-progress{position:relative;overflow:hidden;border-radius:999px;min-width:96px;padding:7px 16px;animation:mfBarMorph .22s var(--ease-out)}
+  :host([data-ui="lab"]) #stop.lab-progress::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--green) 28%,transparent),transparent);transform:translateX(-100%);animation:mfBarSweep 1.15s ease-in-out infinite;pointer-events:none}
+  @keyframes mfBarMorph{from{transform:scaleX(.62);opacity:.7}}
+  @keyframes mfBarSweep{to{transform:translateX(100%)}}
+  /* #9 Velocity tilt */
+  :host([data-ui="lab"]) .card{transition:transform .18s var(--ease-out)}
+  /* #10 Liquid fill on Pin */
+  :host([data-ui="lab"]) .card.pin-splash{animation:mfLiquidPin .42s var(--ease-out)}
+  @keyframes mfLiquidPin{0%{clip-path:inset(0 100% 0 0 round 11px);transform:scale(.97)}65%{clip-path:inset(0 0 0 0 round 11px);transform:scale(1.015)}100%{clip-path:inset(0 0 0 0 round 11px);transform:scale(1)}}
+  @media(prefers-reduced-motion:reduce){
+    :host([data-ui="lab"]) #tools,:host([data-ui="lab"]) #find form,:host([data-ui="lab"]) #stop.lab-progress,:host([data-ui="lab"]) #stop.lab-progress::after,.mf-skel span,:host([data-ui="lab"]) .card.pin-splash{animation:none!important}
+  }
   </style>
   <div id="selectionBar"><button id="reply" hidden>↳ Reply in MarginFold</button></div>
   <div id="rail" hidden>
@@ -273,6 +306,54 @@
   const reply = $('#reply')
   const bar = $('#selectionBar')
   const colors=['mint','blue','amber','rose']
+  let labUi=false
+  let lastPinId=null
+  let holdTimer=null
+  function setLabUi(enabled){
+    labUi=Boolean(enabled)
+    if(labUi) host.dataset.ui='lab'
+    else{
+      delete host.dataset.ui
+      reply.style.transform=''
+      $('#toggle').style.transform=''
+      root.querySelectorAll('.card').forEach(c=>{c.style.transform=''})
+    }
+  }
+  chrome.storage?.local?.get?.('mfLabUi').then(res=>setLabUi(Boolean(res?.mfLabUi))).catch(()=>{})
+  chrome.storage?.onChanged?.addListener((changes,area)=>{
+    if(area==='local' && 'mfLabUi' in changes) setLabUi(Boolean(changes.mfLabUi.newValue))
+  })
+  // #3 Magnetic pull on primary actions (Lab UI only).
+  function bindMagnetic(el,max=4){
+    el.addEventListener('pointermove',e=>{
+      if(!labUi || el.disabled) return
+      const r=el.getBoundingClientRect()
+      const dx=((e.clientX-r.left)/Math.max(1,r.width)-0.5)*max*2
+      const dy=((e.clientY-r.top)/Math.max(1,r.height)-0.5)*max*1.4
+      el.style.transform=`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0)`
+    })
+    el.addEventListener('pointerleave',()=>{el.style.transform=''})
+  }
+  bindMagnetic(reply,4)
+  bindMagnetic($('#toggle'),3)
+  // #9 Velocity tilt on branch cards (Lab UI only).
+  let prevPtrX=null,tiltReset=null
+  $('nav').addEventListener('pointermove',e=>{
+    if(!labUi) return
+    const card=e.target.closest('.card')
+    if(!card){prevPtrX=e.clientX;return}
+    if(prevPtrX!==null){
+      const vx=Math.max(-6,Math.min(6,(e.clientX-prevPtrX)*0.32))
+      card.style.transform=`rotate(${vx.toFixed(2)}deg)`
+      clearTimeout(tiltReset)
+      tiltReset=setTimeout(()=>{card.style.transform=''},140)
+    }
+    prevPtrX=e.clientX
+  })
+  $('nav').addEventListener('pointerleave',()=>{
+    prevPtrX=null
+    root.querySelectorAll('.card').forEach(c=>{c.style.transform=''})
+  })
   function palette(parent,selected,choose){
     const group=add(parent,'div','','palette')
     for(const color of colors){
@@ -766,8 +847,11 @@
       if ($('#find').hidden) $('#search').click()
       else if (!open) { open = true; render() }
       sendResponse?.({ok: true, open})
+    } else if (msg.action === 'setLabUi') {
+      setLabUi(msg.enabled)
+      sendResponse?.({ok: true, labUi})
     } else if (msg.action === 'status') {
-      sendResponse?.({open, branches: branches.filter(b => !blank(b)).length})
+      sendResponse?.({open, labUi, branches: branches.filter(b => !blank(b)).length})
     }
   })
   document.addEventListener('click', event => {
@@ -945,6 +1029,7 @@
     $('#composer iframe')?.contentDocument.querySelector('textarea')?.focus({preventScroll:true})
   }
   function closeMenu(){
+    if(holdTimer){cancelAnimationFrame(holdTimer);holdTimer=null}
     $('#tools').hidden=true
     $('#tools').replaceChildren()
     root.querySelector('.more[aria-expanded=true]')?.setAttribute('aria-expanded','false')
@@ -980,7 +1065,11 @@
     if(wasOpen)return
     anchor.setAttribute('aria-expanded','true')
     tools.className=''
-    tools.style.top=Math.min(anchor.getBoundingClientRect().bottom-$('aside').getBoundingClientRect().top,Math.max(4,$('aside').clientHeight-232))+'px'
+    const anchorRect=anchor.getBoundingClientRect()
+    const asideRect=$('aside').getBoundingClientRect()
+    const topPos=Math.min(anchorRect.bottom-asideRect.top,Math.max(4,$('aside').clientHeight-232))
+    tools.style.top=topPos+'px'
+    tools.style.setProperty('--tools-origin',topPos<anchorRect.bottom-asideRect.top?'bottom right':'top right')
     tools.hidden=false
     const button = (id,text,action) => {
       const el = add(tools,'button',text)
@@ -998,7 +1087,12 @@
       active = branches.find(item => item.id === b.parent)
       render()
     })
-    button('pin',b.pinned?'Unpin':'Pin',()=>{ b.pinned=!b.pinned; persist(); render() })
+    button('pin',b.pinned?'Unpin':'Pin',()=>{
+      b.pinned=!b.pinned
+      if(labUi && b.pinned) lastPinId=b.id
+      persist()
+      render()
+    })
     button('rename','Rename',() => {
       tools.replaceChildren()
       tools.className="edit"
@@ -1025,16 +1119,51 @@
       tools.className="edit"
       add(tools,'span',subtree.length===1 ? 'Delete this branch?' : 'Delete this branch and '+(subtree.length-1)+' nested?')
       button('cancel','Cancel',closeMenu)
-      button('confirm','Delete',() => {
+      const performDelete=()=>{
         for (const item of subtree) {
-
           errors.delete(item)
           branches.splice(branches.indexOf(item),1)
         }
         if(subtree.includes(active)) active = branches.find(item => item.id === b.parent)
         persist()
         render()
-      })
+      }
+      if(!labUi){
+        button('confirm','Delete',performDelete)
+      }else{
+        // #2 Hold to confirm delete (700ms fill, drains back if released early).
+        const confirmBtn=button('confirm','Hold to delete',()=>{})
+        confirmBtn.classList.add('hold-delete')
+        confirmBtn.setAttribute('aria-label','Hold to delete')
+        const HOLD_MS=700
+        let startAt=0
+        const setHold=v=>confirmBtn.style.setProperty('--hold',String(Math.max(0,Math.min(1,v))))
+        const cancelHold=()=>{
+          if(holdTimer){cancelAnimationFrame(holdTimer);holdTimer=null}
+          setHold(0)
+        }
+        const beginHold=e=>{
+          if(e.button!==undefined && e.button!==0) return
+          if(e.type==='keydown' && (e.repeat || (e.key!==' ' && e.key!=='Enter'))) return
+          e.preventDefault()
+          cancelHold()
+          startAt=performance.now()
+          const tick=now=>{
+            const p=(now-startAt)/HOLD_MS
+            setHold(p)
+            if(p>=1){holdTimer=null;performDelete();return}
+            holdTimer=requestAnimationFrame(tick)
+          }
+          holdTimer=requestAnimationFrame(tick)
+        }
+        confirmBtn.addEventListener('pointerdown',beginHold)
+        confirmBtn.addEventListener('pointerup',cancelHold)
+        confirmBtn.addEventListener('pointerleave',cancelHold)
+        confirmBtn.addEventListener('pointercancel',cancelHold)
+        confirmBtn.addEventListener('keydown',beginHold)
+        confirmBtn.addEventListener('keyup',cancelHold)
+        confirmBtn.addEventListener('blur',cancelHold)
+      }
     }).disabled = subtree.some(item => waiting.has(item))
   }
 
@@ -1118,6 +1247,7 @@
         const node=add(container,'div','','node')
         const card=add(node,'div','','card')
         card.dataset.color=b.color || 'mint'
+        if(labUi && lastPinId===b.id){card.classList.add('pin-splash');lastPinId=null}
         const entry=add(card,'div','','entry')
         const hasChildren=groups.has(b.id)
         const arrow=add(entry,hasChildren?'button':'span','',hasChildren?'fold':'leaf')
@@ -1237,9 +1367,14 @@
       const stream=add(log,'div','','prose')
       stream.id='stream'
       if(job.answer) formatted(stream,job.answer)
+      else if(labUi){
+        const skel=add(stream,'div','','mf-skel')
+        add(skel,'span','');add(skel,'span','');add(skel,'span','')
+      }
       else stream.textContent=job.stage || 'Connecting…'
-      const stop = add($('#composer'),'button','Stop')
+      const stop = add($('#composer'),'button',labUi?'Stop':'Stop')
       stop.id = 'stop'
+      if(labUi){stop.classList.add('lab-progress');stop.setAttribute('aria-label','Stop generating')}
       stop.onclick = () => job.cancel()
     } else {
       if (errors.has(b)) add(log,'p',errors.get(b),'error')

@@ -55,6 +55,23 @@
       <p class="status-note" id="statusNote" role="status" aria-live="polite" hidden></p>
     </section>
 
+    <section class="lab-strip" aria-label="Interface mode">
+      <div class="lab-row">
+        <span class="lab-label">Interface</span>
+        <div class="pill-switch" id="pillSwitch" role="group" aria-label="UI mode">
+          <span class="pill-thumb" id="pillThumb" aria-hidden="true"></span>
+          <button type="button" class="pill-opt" id="modeClassic" aria-pressed="true">Classic</button>
+          <button type="button" class="pill-opt" id="modeLab" aria-pressed="false">Lab UI</button>
+        </div>
+      </div>
+      <div class="lab-row">
+        <span class="lab-sub" id="labHint">Stable default UI</span>
+        <button type="button" class="squash-toggle" id="labToggle" role="switch" aria-checked="false" aria-label="Toggle experimental Lab UI">
+          <span class="squash-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
     <footer class="footer">
       <a class="repo-link" href="https://github.com/Pratik0182/MarginFold" target="_blank" rel="noopener noreferrer">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
