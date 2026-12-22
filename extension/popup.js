@@ -26,30 +26,18 @@
     $('toggleArrow').setAttribute('d', open ? 'm13 9 3 3-3 3' : 'm15 9-3 3 3 3')
   }
 
-  function applyLabUi(enabled, animate = false) {
-    const next = Boolean(enabled)
-    const changed = next !== labUi
-    labUi = next
+  function applyLabUi(enabled) {
+    labUi = Boolean(enabled)
     document.documentElement.dataset.ui = labUi ? 'lab' : 'classic'
     $('pillSwitch').dataset.mode = labUi ? 'lab' : 'classic'
     $('modeClassic').setAttribute('aria-pressed', String(!labUi))
     $('modeLab').setAttribute('aria-pressed', String(labUi))
     $('labToggle').setAttribute('aria-checked', String(labUi))
     $('labHint').textContent = labUi ? 'Experimental transitions active' : 'Stable default UI'
-
-    if (animate && changed) {
-      const btn = $('labToggle')
-      btn.style.setProperty('--k-from', labUi ? '0px' : '18px')
-      btn.style.setProperty('--k-mid', '7px')
-      btn.style.setProperty('--k-to', labUi ? '18px' : '0px')
-      btn.classList.remove('squashing')
-      void btn.offsetWidth
-      btn.classList.add('squashing')
-    }
   }
 
   async function setLabUi(enabled) {
-    applyLabUi(enabled, true)
+    applyLabUi(enabled)
     try {
       await chrome.storage?.local?.set({ [LAB_KEY]: labUi })
     } catch {
@@ -58,20 +46,6 @@
     if (activeTabId !== null) {
       chrome.tabs.sendMessage(activeTabId, { action: 'setLabUi', enabled: labUi }).catch(() => {})
     }
-  }
-
-  // Subtle magnetic pull on primary button in Lab mode only.
-  function bindMagnetic(el) {
-    el.addEventListener('pointermove', e => {
-      if (!labUi) return
-      const r = el.getBoundingClientRect()
-      const dx = ((e.clientX - r.left) / r.width - 0.5) * 6
-      const dy = ((e.clientY - r.top) / r.height - 0.5) * 4
-      el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`
-    })
-    el.addEventListener('pointerleave', () => {
-      el.style.transform = ''
-    })
   }
 
   async function sendToTab(payload) {
@@ -89,9 +63,9 @@
 
     try {
       const saved = await chrome.storage?.local?.get(LAB_KEY)
-      applyLabUi(Boolean(saved?.[LAB_KEY]), false)
+      applyLabUi(Boolean(saved?.[LAB_KEY]))
     } catch {
-      applyLabUi(false, false)
+      applyLabUi(false)
     }
 
     try {
@@ -119,9 +93,6 @@
       $('quickRow').hidden = true
       $('openChatBtn').hidden = false
     }
-
-    bindMagnetic($('toggleBtn'))
-    bindMagnetic($('openChatBtn'))
 
     $('modeClassic').addEventListener('click', () => setLabUi(false))
     $('modeLab').addEventListener('click', () => setLabUi(true))

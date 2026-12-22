@@ -242,35 +242,43 @@
   /* Experimental Lab UI (isolated under data-ui="lab", Classic untouched) */
   :host([data-ui="lab"]){--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-in-out:cubic-bezier(0.77,0,0.175,1)}
   /* #7 Origin-aware menu */
-  :host([data-ui="lab"]) #tools:not([hidden]){transform-origin:var(--tools-origin,top right);animation:mfMenuIn .17s var(--ease-out)}
-  @keyframes mfMenuIn{from{opacity:0;transform:scale(.92) translateY(-4px)}}
-  /* #8 Search expand */
-  :host([data-ui="lab"]) #find:not([hidden]) form{transform-origin:right center;animation:mfSearchUnroll .24s var(--ease-out)}
-  @keyframes mfSearchUnroll{from{opacity:.3;clip-path:inset(0 0 0 86% round 22px)}}
-  /* #2 Hold to confirm delete */
-  :host([data-ui="lab"]) #confirm.hold-delete{position:relative;overflow:hidden;border:1px solid light-dark(#ad383155,#ffaca455);border-radius:8px;padding:5px 10px;user-select:none;touch-action:none}
-  :host([data-ui="lab"]) #confirm.hold-delete::before{content:'';position:absolute;inset:0;background:light-dark(#ad3831,#ffaca4);opacity:.26;transform-origin:left center;transform:scaleX(var(--hold,0));pointer-events:none}
-  /* #3 Magnetic press feedback */
-  :host([data-ui="lab"]) :is(#reply,#composer .send,#toggle){transition:transform .16s var(--ease-out),background-color .14s ease,filter .14s ease}
-  :host([data-ui="lab"]) :is(#reply,#composer .send,#toggle):active{transform:scale(.96)}
-  /* #5 Skeleton handoff */
-  .mf-skel{display:grid;gap:7px;padding:4px 0}
-  .mf-skel span{display:block;height:10px;border-radius:999px;background:linear-gradient(90deg,var(--soft) 25%,color-mix(in srgb,var(--green) 22%,var(--soft)) 50%,var(--soft) 75%);background-size:220% 100%;animation:mfShimmer 1.2s ease-in-out infinite}
-  .mf-skel span:nth-child(2){width:82%}
-  .mf-skel span:nth-child(3){width:58%}
-  @keyframes mfShimmer{from{background-position:120% 0}to{background-position:-100% 0}}
-  /* #6 Button to progress morph */
-  :host([data-ui="lab"]) #stop.lab-progress{position:relative;overflow:hidden;border-radius:999px;min-width:96px;padding:7px 16px;animation:mfBarMorph .22s var(--ease-out)}
-  :host([data-ui="lab"]) #stop.lab-progress::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--green) 28%,transparent),transparent);transform:translateX(-100%);animation:mfBarSweep 1.15s ease-in-out infinite;pointer-events:none}
-  @keyframes mfBarMorph{from{transform:scaleX(.62);opacity:.7}}
+  :host([data-ui="lab"]) #tools:not([hidden]){transform-origin:var(--tools-origin,top right);animation:mfMenuIn .18s var(--ease-out)}
+  @keyframes mfMenuIn{from{opacity:0;transform:scale(.9) translateY(-4px)}}
+  /* #8 Search expand (unrolls unmistakably from compact circle into full pill) */
+  :host([data-ui="lab"]) #find:not([hidden]) form{transform-origin:right center;animation:mfSearchUnroll .36s cubic-bezier(0.22,1,0.36,1)}
+  @keyframes mfSearchUnroll{0%{opacity:.4;clip-path:inset(0 0 0 calc(100% - 36px) round 22px);border-color:var(--green)}100%{opacity:1;clip-path:inset(0 0 0 0% round 22px)}}
+  /* #2 Inline Hold-to-Delete right inside #tools (no second confirm popup) */
+  :host([data-ui="lab"]) #tools #delete.hold-delete{position:relative;overflow:hidden;border-top:1px solid var(--line);border-radius:0 0 9px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 13px;user-select:none;touch-action:none;background:color-mix(in srgb,light-dark(#ad3831,#ffaca4) 7%,transparent);transition:transform .12s var(--ease-out)}
+  :host([data-ui="lab"]) #tools #delete.hold-delete::before{content:'';position:absolute;inset:0;background:light-dark(#ad3831,#e05e56);opacity:.34;transform-origin:left center;transform:scaleX(var(--hold,0));transition:transform .22s ease-out;pointer-events:none}
+  :host([data-ui="lab"]) #tools #delete.hold-delete.holding{transform:scale(.985)}
+  :host([data-ui="lab"]) #tools #delete.hold-delete.holding::before{transition:none}
+  :host([data-ui="lab"]) #tools #delete.hold-delete.abort-shake{animation:mfHoldShake .26s ease-out}
+  @keyframes mfHoldShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
+  :host([data-ui="lab"]) #tools #delete.hold-delete .hold-hint{position:relative;z-index:1;font:500 10px/1 "Branch Source Code Pro",monospace;opacity:.8;margin-left:auto}
+  :host([data-ui="lab"]) #tools #delete.hold-delete .hold-label{position:relative;z-index:1;display:inline-flex;align-items:center;gap:0}
+  /* #5 Skeleton handoff (shimmer -> blur-to-sharp reveal of generated reply) */
+  .mf-skel{display:grid;gap:8px;padding:6px 0}
+  .mf-skel span{display:block;height:11px;border-radius:999px;background:linear-gradient(90deg,var(--soft) 20%,color-mix(in srgb,var(--green) 28%,var(--soft)) 50%,var(--soft) 80%);background-size:240% 100%;animation:mfShimmer 1.1s ease-in-out infinite}
+  .mf-skel span:nth-child(2){width:84%}
+  .mf-skel span:nth-child(3){width:62%}
+  @keyframes mfShimmer{from{background-position:120% 0}to{background-position:-120% 0}}
+  :host([data-ui="lab"]) #stream.mf-reveal{animation:mfReplyReveal .32s var(--ease-out)}
+  @keyframes mfReplyReveal{from{opacity:.25;filter:blur(4px);transform:translateY(3px)}to{opacity:1;filter:blur(0);transform:none}}
+  /* #6 Button to progress inside composer footer */
+  .mf-progress-row{display:flex;align-items:center;gap:10px;padding:10px 12px}
+  .mf-progress-pill{position:relative;flex:1;height:32px;border-radius:999px;overflow:hidden;border:1px solid var(--line);background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:560;color:var(--green);transform-origin:right center;animation:mfBtnToBar .28s var(--ease-out)}
+  .mf-progress-pill::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--green) 28%,transparent),transparent);transform:translateX(-100%);animation:mfBarSweep 1.15s ease-in-out infinite;pointer-events:none}
+  .mf-progress-pill span{position:relative;z-index:1}
+  :host([data-ui="lab"]) .mf-progress-row #stop{margin:0;padding:6px 12px;border-radius:999px;font-size:12px}
+  @keyframes mfBtnToBar{from{transform:scaleX(.24);opacity:.6}}
   @keyframes mfBarSweep{to{transform:translateX(100%)}}
   /* #9 Velocity tilt */
-  :host([data-ui="lab"]) .card{transition:transform .18s var(--ease-out)}
-  /* #10 Liquid fill on Pin */
+  :host([data-ui="lab"]) .card{transition:transform .24s var(--ease-out);transform-origin:center center}
+  /* #10 Liquid fill on Pin (unchanged) */
   :host([data-ui="lab"]) .card.pin-splash{animation:mfLiquidPin .42s var(--ease-out)}
   @keyframes mfLiquidPin{0%{clip-path:inset(0 100% 0 0 round 11px);transform:scale(.97)}65%{clip-path:inset(0 0 0 0 round 11px);transform:scale(1.015)}100%{clip-path:inset(0 0 0 0 round 11px);transform:scale(1)}}
   @media(prefers-reduced-motion:reduce){
-    :host([data-ui="lab"]) #tools,:host([data-ui="lab"]) #find form,:host([data-ui="lab"]) #stop.lab-progress,:host([data-ui="lab"]) #stop.lab-progress::after,.mf-skel span,:host([data-ui="lab"]) .card.pin-splash{animation:none!important}
+    :host([data-ui="lab"]) #tools,:host([data-ui="lab"]) #find form,.mf-progress-pill,.mf-progress-pill::before,.mf-skel span,:host([data-ui="lab"]) #stream.mf-reveal,:host([data-ui="lab"]) .card.pin-splash,:host([data-ui="lab"]) #tools #delete.hold-delete.abort-shake{animation:none!important;transition:none!important}
   }
   </style>
   <div id="selectionBar"><button id="reply" hidden>↳ Reply in MarginFold</button></div>
@@ -309,13 +317,12 @@
   let labUi=false
   let lastPinId=null
   let holdTimer=null
+  const revealedStreams=new WeakSet()
   function setLabUi(enabled){
     labUi=Boolean(enabled)
     if(labUi) host.dataset.ui='lab'
     else{
       delete host.dataset.ui
-      reply.style.transform=''
-      $('#toggle').style.transform=''
       root.querySelectorAll('.card').forEach(c=>{c.style.transform=''})
     }
   }
@@ -323,30 +330,19 @@
   chrome.storage?.onChanged?.addListener((changes,area)=>{
     if(area==='local' && 'mfLabUi' in changes) setLabUi(Boolean(changes.mfLabUi.newValue))
   })
-  // #3 Magnetic pull on primary actions (Lab UI only).
-  function bindMagnetic(el,max=4){
-    el.addEventListener('pointermove',e=>{
-      if(!labUi || el.disabled) return
-      const r=el.getBoundingClientRect()
-      const dx=((e.clientX-r.left)/Math.max(1,r.width)-0.5)*max*2
-      const dy=((e.clientY-r.top)/Math.max(1,r.height)-0.5)*max*1.4
-      el.style.transform=`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0)`
-    })
-    el.addEventListener('pointerleave',()=>{el.style.transform=''})
-  }
-  bindMagnetic(reply,4)
-  bindMagnetic($('#toggle'),3)
-  // #9 Velocity tilt on branch cards (Lab UI only).
+  // #9 Velocity tilt on branch cards (Lab UI only, responsive horizontal swipe tilt).
   let prevPtrX=null,tiltReset=null
   $('nav').addEventListener('pointermove',e=>{
     if(!labUi) return
     const card=e.target.closest('.card')
     if(!card){prevPtrX=e.clientX;return}
     if(prevPtrX!==null){
-      const vx=Math.max(-6,Math.min(6,(e.clientX-prevPtrX)*0.32))
-      card.style.transform=`rotate(${vx.toFixed(2)}deg)`
-      clearTimeout(tiltReset)
-      tiltReset=setTimeout(()=>{card.style.transform=''},140)
+      const vx=Math.max(-9,Math.min(9,(e.clientX-prevPtrX)*0.65))
+      if(Math.abs(vx)>0.4){
+        card.style.transform=`rotate(${vx.toFixed(2)}deg)`
+        clearTimeout(tiltReset)
+        tiltReset=setTimeout(()=>{card.style.transform=''},180)
+      }
     }
     prevPtrX=e.clientX
   })
@@ -1114,57 +1110,85 @@
       input.select()
     })
     const subtree = branches.filter(item => pathTo(item).includes(b))
-    button('delete','Delete',() => {
-      tools.replaceChildren()
-      tools.className="edit"
-      add(tools,'span',subtree.length===1 ? 'Delete this branch?' : 'Delete this branch and '+(subtree.length-1)+' nested?')
-      button('cancel','Cancel',closeMenu)
-      const performDelete=()=>{
-        for (const item of subtree) {
-          errors.delete(item)
-          branches.splice(branches.indexOf(item),1)
-        }
-        if(subtree.includes(active)) active = branches.find(item => item.id === b.parent)
-        persist()
-        render()
+    const performDelete=()=>{
+      for (const item of subtree) {
+        errors.delete(item)
+        branches.splice(branches.indexOf(item),1)
       }
-      if(!labUi){
+      if(subtree.includes(active)) active = branches.find(item => item.id === b.parent)
+      persist()
+      render()
+    }
+    const disabled=subtree.some(item => waiting.has(item))
+    if(!labUi){
+      button('delete','Delete',() => {
+        tools.replaceChildren()
+        tools.className="edit"
+        add(tools,'span',subtree.length===1 ? 'Delete this branch?' : 'Delete this branch and '+(subtree.length-1)+' nested?')
+        button('cancel','Cancel',closeMenu)
         button('confirm','Delete',performDelete)
-      }else{
-        // #2 Hold to confirm delete (700ms fill, drains back if released early).
-        const confirmBtn=button('confirm','Hold to delete',()=>{})
-        confirmBtn.classList.add('hold-delete')
-        confirmBtn.setAttribute('aria-label','Hold to delete')
-        const HOLD_MS=700
-        let startAt=0
-        const setHold=v=>confirmBtn.style.setProperty('--hold',String(Math.max(0,Math.min(1,v))))
-        const cancelHold=()=>{
-          if(holdTimer){cancelAnimationFrame(holdTimer);holdTimer=null}
-          setHold(0)
+      }).disabled = disabled
+    }else{
+      // #2 Inline Hold-to-Delete right inside #tools (no second confirmation popup).
+      const del=add(tools,'button','')
+      del.id='delete'
+      del.className='hold-delete'
+      del.disabled=disabled
+      del.setAttribute('aria-label',subtree.length===1?'Hold to delete this branch':'Hold to delete branch and '+(subtree.length-1)+' nested')
+      const lbl=add(del,'span','Hold to delete','hold-label')
+      icon(lbl,'delete')
+      const hint=add(del,'span','1s','hold-hint')
+      const HOLD_MS=1000
+      let startAt=0,held=false
+      const setHold=v=>del.style.setProperty('--hold',String(Math.max(0,Math.min(1,v))))
+      const cancelHold=showShake=>{
+        const wasHolding=held
+        held=false
+        del.classList.remove('holding')
+        if(holdTimer){cancelAnimationFrame(holdTimer);holdTimer=null}
+        setHold(0)
+        if(lbl.lastChild) lbl.lastChild.textContent='Hold to delete'
+        hint.textContent='1s'
+        if(showShake && wasHolding){
+          del.classList.remove('abort-shake')
+          void del.offsetWidth
+          del.classList.add('abort-shake')
         }
-        const beginHold=e=>{
-          if(e.button!==undefined && e.button!==0) return
-          if(e.type==='keydown' && (e.repeat || (e.key!==' ' && e.key!=='Enter'))) return
-          e.preventDefault()
-          cancelHold()
-          startAt=performance.now()
-          const tick=now=>{
-            const p=(now-startAt)/HOLD_MS
-            setHold(p)
-            if(p>=1){holdTimer=null;performDelete();return}
-            holdTimer=requestAnimationFrame(tick)
+      }
+      const beginHold=e=>{
+        if(del.disabled) return
+        if(e.type==='pointerdown' && e.button!==0) return
+        if(e.type==='keydown' && (e.repeat || (e.key!==' ' && e.key!=='Enter'))) return
+        e.preventDefault()
+        cancelHold(false)
+        held=true
+        del.classList.add('holding')
+        if(lbl.lastChild) lbl.lastChild.textContent='Keep holding…'
+        startAt=performance.now()
+        const tick=now=>{
+          const p=(now-startAt)/HOLD_MS
+          setHold(p)
+          const left=Math.max(0,Math.ceil((HOLD_MS-(now-startAt))/100)/10)
+          hint.textContent=left.toFixed(1)+'s'
+          if(p>=1){
+            held=false
+            holdTimer=null
+            del.classList.remove('holding')
+            performDelete()
+            return
           }
           holdTimer=requestAnimationFrame(tick)
         }
-        confirmBtn.addEventListener('pointerdown',beginHold)
-        confirmBtn.addEventListener('pointerup',cancelHold)
-        confirmBtn.addEventListener('pointerleave',cancelHold)
-        confirmBtn.addEventListener('pointercancel',cancelHold)
-        confirmBtn.addEventListener('keydown',beginHold)
-        confirmBtn.addEventListener('keyup',cancelHold)
-        confirmBtn.addEventListener('blur',cancelHold)
+        holdTimer=requestAnimationFrame(tick)
       }
-    }).disabled = subtree.some(item => waiting.has(item))
+      del.addEventListener('pointerdown',beginHold)
+      del.addEventListener('pointerup',()=>cancelHold(true))
+      del.addEventListener('pointerleave',()=>cancelHold(false))
+      del.addEventListener('pointercancel',()=>cancelHold(false))
+      del.addEventListener('keydown',beginHold)
+      del.addEventListener('keyup',()=>cancelHold(true))
+      del.addEventListener('blur',()=>cancelHold(false))
+    }
   }
 
   const sidebar=$('aside')
@@ -1366,16 +1390,30 @@
       add(log,'small',job.source || 'Reply','source').id='liveModel'
       const stream=add(log,'div','','prose')
       stream.id='stream'
-      if(job.answer) formatted(stream,job.answer)
-      else if(labUi){
+      if(job.answer){
+        formatted(stream,job.answer)
+        if(labUi && !revealedStreams.has(job)){
+          revealedStreams.add(job)
+          stream.classList.add('mf-reveal')
+        }
+      }else if(labUi){
         const skel=add(stream,'div','','mf-skel')
         add(skel,'span','');add(skel,'span','');add(skel,'span','')
+      }else stream.textContent=job.stage || 'Connecting…'
+      if(labUi){
+        // #6 Button to progress inside composer footer (Send morphs into live progress pill).
+        const row=add($('#composer'),'div','','mf-progress-row')
+        const bar=add(row,'div','','mf-progress-pill')
+        add(bar,'span',job.answer?'Streaming reply…':(job.stage || 'Generating reply…'))
+        const stop=add(row,'button','Stop')
+        stop.id='stop'
+        stop.setAttribute('aria-label','Stop generating')
+        stop.onclick=()=>job.cancel()
+      }else{
+        const stop = add($('#composer'),'button','Stop')
+        stop.id = 'stop'
+        stop.onclick = () => job.cancel()
       }
-      else stream.textContent=job.stage || 'Connecting…'
-      const stop = add($('#composer'),'button',labUi?'Stop':'Stop')
-      stop.id = 'stop'
-      if(labUi){stop.classList.add('lab-progress');stop.setAttribute('aria-label','Stop generating')}
-      stop.onclick = () => job.cancel()
     } else {
       if (errors.has(b)) add(log,'p',errors.get(b),'error')
       else if (b.question) add(log,'small','Unfinished question. Check before resending.')
