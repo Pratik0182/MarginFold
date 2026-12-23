@@ -46,7 +46,7 @@ Create and manage follow-up threads anchored to selected passages in ChatGPT.
 
 ## Upload files
 
-- **Extension ZIP** · `MarginFold-1.0.4.zip` from the repository root, with `manifest.json` at its root.
+- **Extension ZIP** · `MarginFold-v1.1.0.zip` from the repository root, with `manifest.json` at its root.
 - **Store icon** · [128 × 128 PNG](icon.png).
 - **Screenshots** · five 1280 × 800 images, in listing order
   1. [Anchored replies](01-anchored-reply.jpg)

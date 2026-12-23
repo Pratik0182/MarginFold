@@ -2,7 +2,7 @@
 
 ## What stays in your browser
 
-MarginFold keeps branch history, submitted images, drafts and request diagnostics in local extension storage. Branches are scoped to the ChatGPT conversation. Older saved conversations may have a one-time local backup from their first edit after a storage upgrade.
+MarginFold keeps branch history, submitted images, drafts, theme preference and request diagnostics in local extension storage. Branches are scoped to the ChatGPT conversation. Older saved conversations may have a one-time local backup from their first edit after a storage upgrade.
 
 ## What is sent to the model provider
 

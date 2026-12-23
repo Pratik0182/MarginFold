@@ -18,6 +18,6 @@ Click **Search branches** and type part of a title, passage, question, or answer
 
 ![Search for crust showing matching branches and their parent paths](screenshots/search.png)
 
-The three-dot menu contains pin, rename, color and delete controls. Deleting a parent also deletes its descendants. The sidebar can be closed and reopened from the right-hand launcher or the browser toolbar.
+The three-dot menu contains color, pin, rename and hold-to-delete controls (hold **Delete** for about a second, or press and hold `Space`/`Enter`). Deleting a parent also deletes its descendants. Use the right-hand launcher or the browser toolbar popup to open/close the sidebar, start a new branch, search, or switch between **Light** and **Dark** themes live.
 
 Screenshots were captured from the MarginFold UI using a sample conversation.
