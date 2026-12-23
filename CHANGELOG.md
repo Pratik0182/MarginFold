@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## 1.1.0
+
+- Add a theme-matched toolbar popup with **Open/Close Sidebar**, **New Branch**, **Search**, and a live **Light / Dark** theme toggle synced across tabs and isolated input frames.
+- Make the refined UI transitions default everywhere: origin-aware action menu, expanding search bar, inline hold-to-delete (mouse, touch, and keyboard) replacing the second confirmation popup, streaming shimmer skeleton with word-by-word reveal, and liquid fill on Pin.
+- Unify transparent-corner rounded squircle icons across the extension package, popup, sidebar, floating rail, store icon, and README screenshots.
+- Fix repeat Search closing the bar, live streaming chunk word reveal, stale programmatic scroll closing the action menu, and hold-to-delete cleanup on SPA navigation.
+- Drop redundant font preload mismatch warnings and refresh documentation.
+
 ## 1.0.4
 
 - Find a compatible free model in Kilo’s live catalog when a model is removed. Keep image attachments and try a second candidate if the first is unavailable or rate limited upstream.
