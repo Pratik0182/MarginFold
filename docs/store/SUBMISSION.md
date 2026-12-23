@@ -1,4 +1,4 @@
-﻿# Chrome Web Store submission
+# Chrome Web Store submission
 
 ## Store listing
 
@@ -48,14 +48,16 @@ Create and manage follow-up threads anchored to selected passages in ChatGPT.
 
 - **Extension ZIP** · `MarginFold-v1.1.0.zip` from the repository root, with `manifest.json` at its root.
 - **Store icon** · [128 × 128 PNG](icon.png).
-- **Screenshots** · five 1280 × 800 images, in listing order
+- **Screenshots** · up to five 1280 × 800 images, in listing order
   1. [Anchored replies](01-anchored-reply.jpg)
   2. [Nested branches](02-nested-branches.jpg)
   3. [Quoted replies](03-quoted-reply.jpg)
   4. [Image attachments](04-image-attachments.jpg)
   5. [Sources and math](05-sources-and-math.jpg)
+  - Optional swap-in: [Light & Dark toolbar popup](popup-themes.jpg) (`1280 × 800`) and [Branch search preview](search-demo.jpg).
 - **Small promo tile** · [440 × 280](promo.jpg).
 - **Marquee banner** · [1400 × 560](marquee.jpg).
+- **Promo video** · Chrome Web Store accepts a **YouTube URL only** (not direct `.mp4` uploads). Upload `showcase-video/marginfold-showcase.mp4` as Unlisted or Public on YouTube and paste that link under **Store listing → Graphic assets**.
 
 The screenshots use the current extension UI with fictional demonstration content. [Branch search preview](search-demo.jpg) is available for the README and support materials.
 
