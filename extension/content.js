@@ -1126,11 +1126,14 @@
       input.focus({preventScroll:true})
       input.select()
     })
-    const subtree = branches.filter(item => pathTo(item).includes(b))
+    const list=branches, storageKey=key
+    const subtree = list.filter(item => pathTo(item).includes(b))
     const performDelete=()=>{
+      if(branches!==list || key!==storageKey) return
       for (const item of subtree) {
         errors.delete(item)
-        branches.splice(branches.indexOf(item),1)
+        const idx=branches.indexOf(item)
+        if(idx!==-1) branches.splice(idx,1)
       }
       if(subtree.includes(active)) active = branches.find(item => item.id === b.parent)
       persist()
@@ -1684,6 +1687,7 @@
   async function sync() {
     const next = pageKey()
     if (key === next) return
+    closeMenu()
     for (const job of waiting.values()) job.cancel()
     saveError=''
     errors.clear()

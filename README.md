@@ -19,8 +19,10 @@ MarginFold adds a sidebar for threaded follow-ups in ChatGPT. Select a passage, 
 
 - Anchored side-by-side branches linked to any highlighted passage in ChatGPT.
 - Nested child branches, quoted replies, branch search, rename, pin, and color tags.
+- Toolbar popup with quick **Open/Close Sidebar**, **New Branch**, **Search**, and a live **Light / Dark** theme toggle synced across tabs.
+- Built-in smooth UI interactions: origin-aware action menu, expanding search bar, inline hold-to-delete (mouse, touch, and keyboard), shimmer skeleton with word-by-word streaming reveal, and liquid fill on pin.
 - Up to four image attachments per follow-up, plus KaTeX math and Markdown rendering.
-- Browser-local branch history and draft persistence without requiring a separate account.
+- Browser-local branch history, theme preference, and draft persistence without requiring a separate account.
 
 ## Installation
 
@@ -30,16 +32,19 @@ Install MarginFold in Chrome or Brave from the [Chrome Web Store](https://chrome
 
 ## Usage
 
-1. Open a ChatGPT conversation and select a passage in an answer.
+1. Open a ChatGPT conversation and select a passage in an answer (or open the toolbar popup).
 2. Click **Reply in MarginFold**, enter your question, and click **Ask**.
 3. Use **Reply** beneath an answer to quote it in the current branch. Highlight text and select **Reply in MarginFold** to create a child branch.
+4. Click the `⋯` menu to recolor, pin, rename, or hold **Delete** (`950ms`) to remove a branch and its nested replies.
 
-The sidebar also lets you rename, pin, color, and delete branches. [See the illustrated guide](docs/usage.md).
+[See the illustrated guide](docs/usage.md).
 
 ## Architecture and API Routing
 
-- [extension/content.js](extension/content.js) & [extension/anchors.css](extension/anchors.css) inject the sidebar, passage anchors, and KaTeX/`markdown-it` message rendering on ChatGPT pages.
+- [extension/popup.html](extension/popup.html), [extension/popup.css](extension/popup.css), and [extension/popup.js](extension/popup.js) implement the browser toolbar popup and synced Light / Dark theme toggle.
+- [extension/content.js](extension/content.js) and [extension/anchors.css](extension/anchors.css) inject the Shadow DOM sidebar, floating rail, passage anchors, hold-to-delete flow, and KaTeX/`markdown-it` message rendering on ChatGPT pages.
 - [extension/worker.js](extension/worker.js) handles Chrome extension runtime messaging (`chrome.runtime.onMessage`), context-menu actions, and inference requests routed to Kilo's anonymous API alongside search grounding.
+- [extension/icons](extension/icons) ships unified transparent-corner squircle icons (`16`, `32`, `48`, `128px`) matching the store icon and docs assets.
 - On each **Ask**, MarginFold builds a bounded context from the loaded conversation, selected passage, branch history, question, and attached images. Long conversations may be shortened to fit; see [privacy and permissions](docs/privacy.md).
 
 ## Testing
