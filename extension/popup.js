@@ -28,7 +28,8 @@
     $('toggleArrow').setAttribute('d', open ? 'm13 9 3 3-3 3' : 'm15 9-3 3 3 3')
   }
 
-  // Reference segmented-control pill glide: front edge leaps forward, back edge catches up.
+  // Tab pill glide: measures target inside padding-box, stretches slightly in transit,
+  // and glides with a deliberate custom ease-in-out curve (interruptible on rapid clicks).
   function positionPill(targetBtn, animate) {
     const track = $('pillSwitch')
     const thumb = $('pillThumb')
@@ -37,7 +38,8 @@
     const br = targetBtn.getBoundingClientRect()
     if (!tr.width || !br.width) return
 
-    const toX = br.left - tr.left
+    const borderX = track.clientLeft || 0
+    const toX = br.left - tr.left - borderX
     const toW = br.width
 
     if (!animate || reducedMotion() || !thumb.animate) {
@@ -48,21 +50,24 @@
     }
 
     const curR = thumb.getBoundingClientRect()
-    const fromX = curR.left - tr.left
+    const fromX = curR.left - tr.left - borderX
     const fromW = curR.width || toW
-    const stretchX = Math.min(fromX, toX)
-    const stretchW = Math.max(fromX + fromW, toX + toW) - stretchX
+    const delta = toX - fromX
+    const extra = Math.min(18, Math.abs(delta) * 0.28)
+    const dir = delta >= 0 ? 1 : -1
+    const midX = fromX + delta * 0.42 - (dir === 1 ? 0 : extra)
+    const midW = (fromW + toW) * 0.5 + extra
 
     pillAnim?.cancel()
     track.style.setProperty('--pill-x', `${toX}px`)
     track.style.setProperty('--pill-w', `${toW}px`)
     pillAnim = thumb.animate([
       { transform: `translateX(${fromX}px)`, width: `${fromW}px`, offset: 0 },
-      { transform: `translateX(${stretchX}px)`, width: `${stretchW}px`, offset: 0.36 },
+      { transform: `translateX(${midX}px)`, width: `${midW}px`, offset: 0.36 },
       { transform: `translateX(${toX}px)`, width: `${toW}px`, offset: 1 }
     ], {
-      duration: 380,
-      easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+      duration: 480,
+      easing: 'cubic-bezier(0.77, 0, 0.175, 1)'
     })
   }
 
@@ -72,8 +77,7 @@
     $('pillSwitch').dataset.mode = labUi ? 'lab' : 'classic'
     $('modeClassic').setAttribute('aria-pressed', String(!labUi))
     $('modeLab').setAttribute('aria-pressed', String(labUi))
-    $('labToggle').setAttribute('aria-checked', String(labUi))
-    $('labHint').textContent = labUi ? 'Experimental transitions active' : 'Stable default UI'
+    $('labHint').textContent = labUi ? 'Lab transitions' : 'Default UI'
     positionPill(labUi ? $('modeLab') : $('modeClassic'), animate)
   }
 
@@ -141,7 +145,6 @@
 
     $('modeClassic').addEventListener('click', () => setLabUi(false))
     $('modeLab').addEventListener('click', () => setLabUi(true))
-    $('labToggle').addEventListener('click', () => setLabUi(!labUi))
 
     $('toggleBtn').addEventListener('click', async () => {
       const res = await sendToTab({ toggle: true })

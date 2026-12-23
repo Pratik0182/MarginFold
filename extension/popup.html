@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3fbff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#112328" media="(prefers-color-scheme: dark)">
   <title>MarginFold</title>
   <link rel="stylesheet" href="popup.css">
 </head>
@@ -56,19 +58,14 @@
     </section>
 
     <section class="lab-strip" aria-label="Interface mode">
-      <div class="lab-row">
+      <div class="lab-meta">
         <span class="lab-label">Interface</span>
-        <div class="pill-switch" id="pillSwitch" role="group" aria-label="UI mode">
-          <span class="pill-thumb" id="pillThumb" aria-hidden="true"></span>
-          <button type="button" class="pill-opt" id="modeClassic" aria-pressed="true">Classic</button>
-          <button type="button" class="pill-opt" id="modeLab" aria-pressed="false">Lab UI</button>
-        </div>
+        <span class="lab-sub" id="labHint">Default UI</span>
       </div>
-      <div class="lab-row">
-        <span class="lab-sub" id="labHint">Stable default UI</span>
-        <button type="button" class="squash-toggle" id="labToggle" role="switch" aria-checked="false" aria-label="Toggle experimental Lab UI">
-          <span class="squash-knob" aria-hidden="true"></span>
-        </button>
+      <div class="pill-switch" id="pillSwitch" role="group" aria-label="UI mode" aria-describedby="labHint">
+        <span class="pill-thumb" id="pillThumb" aria-hidden="true"></span>
+        <button type="button" class="pill-opt" id="modeClassic" aria-pressed="true">Classic</button>
+        <button type="button" class="pill-opt" id="modeLab" aria-pressed="false">Lab UI</button>
       </div>
     </section>
 

@@ -35,6 +35,9 @@
   --cta-bg: #106951;
   --cta-hover: #074f40;
   --warn: light-dark(#ad3831, #ffaca4);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   font: 400 13px/1.45 "Branch Recursive", "Segoe UI", Arial, sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -76,6 +79,10 @@ a {
   display: flex;
   flex-direction: column;
   gap: 13px;
+}
+
+:root[data-ui="lab"] .shell {
+  box-shadow: inset 0 2px 0 var(--green);
 }
 
 /* Header */
@@ -159,10 +166,6 @@ a {
   cursor: pointer;
 }
 
-.primary-btn:hover {
-  background: var(--cta-hover);
-}
-
 .quick-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -183,12 +186,6 @@ a {
   font-weight: 560;
   cursor: pointer;
   min-width: 0;
-}
-
-.secondary-btn:hover {
-  background: var(--soft);
-  border-color: var(--wire);
-  color: var(--green);
 }
 
 .secondary-btn svg {
@@ -212,48 +209,49 @@ a {
   line-height: 1.35;
 }
 
-/* Experimental Lab UI toggle strip (Classic <-> Lab UI) */
-:root {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-}
-
+/* Interface mode segmented control (Classic <-> Lab UI) */
 .lab-strip {
-  padding-top: 10px;
+  padding-top: 11px;
   border-top: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.lab-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
+.lab-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
 .lab-label {
   font-size: 12px;
   font-weight: 580;
+  line-height: 1.25;
   color: var(--ink);
 }
 
 .lab-sub {
-  font-size: 11.5px;
+  font-size: 11px;
+  line-height: 1.25;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Transition #4: Reference segmented-control pill glide (getBoundingClientRect + transform/width stretch) */
+/* Tab pill glide: solid accent pill measured inside padding-box */
 .pill-switch {
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex: none;
   padding: 3px;
   border-radius: 999px;
   background: var(--soft);
   border: 1px solid var(--line);
-  box-shadow: inset 0 1px 2px #0002;
 }
 
 .pill-thumb {
@@ -264,8 +262,8 @@ a {
   width: var(--pill-w, 0px);
   transform: translateX(var(--pill-x, 3px));
   border-radius: 999px;
-  background: var(--card);
-  box-shadow: 0 2px 6px #0004, 0 0 0 1px var(--line);
+  background: var(--cta-bg);
+  box-shadow: 0 1px 3px #0004, inset 0 1px 0 #ffffff24;
   pointer-events: none;
   z-index: 0;
   will-change: transform, width;
@@ -276,102 +274,24 @@ a {
   z-index: 1;
   border: 0;
   background: none;
-  padding: 5px 13px;
+  padding: 5px 12px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 600;
+  line-height: 1.15;
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.2s ease;
+  user-select: none;
 }
 
 .pill-opt[aria-pressed="true"] {
-  color: var(--green);
-}
-
-/* Transition #1: Toggle squash (real two-edge capsule stretch + press-stretch) */
-.squash-toggle {
-  position: relative;
-  width: 46px;
-  height: 24px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--soft);
-  cursor: pointer;
-  flex: none;
-  transition: background-color 0.22s var(--ease-out), border-color 0.22s var(--ease-out);
-}
-
-.squash-toggle[aria-checked="true"] {
-  background: var(--cta-bg);
-  border-color: var(--cta-bg);
-}
-
-.squash-knob {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 2px;
-  right: 24px;
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: 0 1px 4px #0004;
-  pointer-events: none;
-  transition:
-    left 0.11s cubic-bezier(0.2, 1, 0.3, 1),
-    right 0.27s cubic-bezier(0.55, 0, 0.25, 1),
-    background-color 0.18s ease;
-}
-
-.squash-toggle[aria-checked="true"] .squash-knob {
-  left: 24px;
-  right: 2px;
-  background: #ffffff;
-  transition:
-    right 0.11s cubic-bezier(0.2, 1, 0.3, 1),
-    left 0.27s cubic-bezier(0.55, 0, 0.25, 1),
-    background-color 0.18s ease;
-}
-
-/* Tactile press-stretch before release */
-.squash-toggle:active .squash-knob {
-  right: 17px;
-}
-
-.squash-toggle[aria-checked="true"]:active .squash-knob {
-  left: 17px;
-  right: 2px;
-}
-
-/* Lab mode polish inside popup (magnetic press + subtle accent border) */
-:root[data-ui="lab"] .shell {
-  box-shadow: inset 0 2px 0 var(--green);
-}
-
-:root[data-ui="lab"] .primary-btn,
-:root[data-ui="lab"] .secondary-btn {
-  transition: transform 0.14s var(--ease-out), background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-
-:root[data-ui="lab"] .primary-btn:active,
-:root[data-ui="lab"] .secondary-btn:active {
-  transform: scale(0.97);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pill-thumb,
-  .squash-knob,
-  .squash-toggle {
-    transition: none !important;
-    animation: none !important;
-  }
+  color: #ffffff;
 }
 
 /* Footer */
 .footer {
-  padding-top: 11px;
+  padding-top: 10px;
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -383,18 +303,13 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px 4px 6px;
+  padding: 5px 8px 5px 6px;
   margin-left: -6px;
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 580;
   color: var(--ink);
   text-decoration: none;
-}
-
-.repo-link:hover {
-  background: var(--soft);
-  color: var(--green);
 }
 
 .footer-nav {
@@ -404,33 +319,72 @@ a {
 }
 
 .footer-nav a {
-  padding: 4px 6px;
+  padding: 6px 7px;
   border-radius: 7px;
   font-size: 12px;
   color: var(--muted);
   text-decoration: none;
 }
 
-.footer-nav a:hover {
-  background: var(--soft);
-  color: var(--green);
+/* Hover feedback gated for fine pointers */
+@media (hover: hover) and (pointer: fine) {
+  .primary-btn:hover {
+    background: var(--cta-hover);
+  }
+
+  .secondary-btn:hover {
+    background: var(--soft);
+    border-color: var(--wire);
+    color: var(--green);
+  }
+
+  .pill-opt[aria-pressed="false"]:hover {
+    color: var(--ink);
+  }
+
+  .repo-link:hover,
+  .footer-nav a:hover {
+    background: var(--soft);
+    color: var(--green);
+  }
 }
 
+/* Press feedback & compositor-friendly transitions */
 @media (prefers-reduced-motion: no-preference) {
   .primary-btn,
   .secondary-btn,
   .repo-link,
-  .footer-nav a {
-    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  .footer-nav a,
+  .pill-opt {
+    transition:
+      transform 140ms var(--ease-out),
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 200ms ease;
+  }
+
+  .primary-btn:active,
+  .secondary-btn:active,
+  .repo-link:active,
+  .footer-nav a:active,
+  .pill-opt:active {
+    transform: scale(0.97);
   }
 
   .shell {
-    animation: cardIn 0.14s ease-out;
+    animation: cardIn 140ms var(--ease-out);
   }
 
   @keyframes cardIn {
     from {
       opacity: 0;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill-thumb {
+    transition: none;
+    animation: none;
   }
 }

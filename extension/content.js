@@ -245,14 +245,14 @@
   :host([data-ui="lab"]) #tools:not([hidden]){transform-origin:var(--tools-origin,top right);animation:mfMenuIn .18s var(--ease-out)}
   @keyframes mfMenuIn{from{opacity:0;transform:scale(.9) translateY(-4px)}}
   /* #8 Search expand (unrolls unmistakably from compact circle into full pill) */
-  :host([data-ui="lab"]) #find:not([hidden]) form{transform-origin:right center;animation:mfSearchUnroll .36s cubic-bezier(0.22,1,0.36,1)}
+  :host([data-ui="lab"]) #find:not([hidden]) form{transform-origin:right center;animation:mfSearchUnroll .32s var(--ease-out)}
   @keyframes mfSearchUnroll{0%{opacity:.4;clip-path:inset(0 0 0 calc(100% - 36px) round 22px);border-color:var(--green)}100%{opacity:1;clip-path:inset(0 0 0 0% round 22px)}}
   /* #2 Inline Hold-to-Delete right inside #tools (no second confirm popup) */
   :host([data-ui="lab"]) #tools #delete.hold-delete{position:relative;overflow:hidden;border-top:1px solid var(--line);border-radius:0 0 9px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 13px;user-select:none;touch-action:none;background:color-mix(in srgb,light-dark(#ad3831,#ffaca4) 7%,transparent);transition:transform .12s var(--ease-out)}
-  :host([data-ui="lab"]) #tools #delete.hold-delete::before{content:'';position:absolute;inset:0;background:light-dark(#ad3831,#e05e56);opacity:.34;transform-origin:left center;transform:scaleX(var(--hold,0));transition:transform .22s ease-out;pointer-events:none}
+  :host([data-ui="lab"]) #tools #delete.hold-delete::before{content:'';position:absolute;inset:0;background:light-dark(#ad3831,#e05e56);opacity:.34;transform-origin:left center;transform:scaleX(var(--hold,0));transition:transform .2s var(--ease-out);pointer-events:none}
   :host([data-ui="lab"]) #tools #delete.hold-delete.holding{transform:scale(.985)}
   :host([data-ui="lab"]) #tools #delete.hold-delete.holding::before{transition:none}
-  :host([data-ui="lab"]) #tools #delete.hold-delete.abort-shake{animation:mfHoldShake .26s ease-out}
+  :host([data-ui="lab"]) #tools #delete.hold-delete.abort-shake{animation:mfHoldShake .26s var(--ease-out)}
   @keyframes mfHoldShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
   :host([data-ui="lab"]) #tools #delete.hold-delete .hold-hint{position:relative;z-index:1;font:500 10px/1 "Branch Source Code Pro",monospace;opacity:.8;margin-left:auto}
   :host([data-ui="lab"]) #tools #delete.hold-delete .hold-label{position:relative;z-index:1;display:inline-flex;align-items:center;gap:0}
@@ -262,7 +262,7 @@
   .mf-skel span:nth-child(2){width:88%}
   .mf-skel span:nth-child(3){width:60%}
   @keyframes mfShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-  :host([data-ui="lab"]) .mf-word{display:inline-block;opacity:0;transform:translateY(4px);filter:blur(4px);animation:mfWordIn .36s cubic-bezier(0.1,0.8,0.3,1) forwards;animation-delay:var(--wd,0ms)}
+  :host([data-ui="lab"]) .mf-word{display:inline-block;opacity:0;transform:translateY(4px);filter:blur(4px);animation:mfWordIn .3s var(--ease-out) forwards;animation-delay:var(--wd,0ms)}
   @keyframes mfWordIn{to{opacity:1;transform:none;filter:blur(0)}}
   /* #10 Liquid fill on Pin (unchanged) */
   :host([data-ui="lab"]) .card.pin-splash{animation:mfLiquidPin .42s var(--ease-out)}
