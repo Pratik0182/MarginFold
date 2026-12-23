@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light dark" id="colorSchemeMeta">
   <meta name="theme-color" content="#f3fbff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#112328" media="(prefers-color-scheme: dark)">
   <title>MarginFold</title>
@@ -13,7 +13,7 @@
   <main class="shell">
     <header class="masthead">
       <div class="brand">
-        <span class="logo-frame"><img class="logo" src="icons/128.png" width="28" height="28" alt=""></span>
+        <img class="logo" src="icons/128.png" width="28" height="28" alt="">
         <h1 class="wordmark" translate="no">MarginFold</h1>
       </div>
       <span class="version" id="version" translate="no">v1.0.4</span>
@@ -57,15 +57,15 @@
       <p class="status-note" id="statusNote" role="status" aria-live="polite" hidden></p>
     </section>
 
-    <section class="lab-strip" aria-label="Interface mode">
+    <section class="lab-strip" aria-label="Color theme">
       <div class="lab-meta">
-        <span class="lab-label">Interface</span>
-        <span class="lab-sub" id="labHint">Default UI</span>
+        <span class="lab-label">Theme</span>
+        <span class="lab-sub" id="themeHint">Dark mode</span>
       </div>
-      <div class="pill-switch" id="pillSwitch" role="group" aria-label="UI mode" aria-describedby="labHint">
+      <div class="pill-switch" id="themeSwitch" role="group" aria-label="Color theme" aria-describedby="themeHint">
         <span class="pill-thumb" id="pillThumb" aria-hidden="true"></span>
-        <button type="button" class="pill-opt" id="modeClassic" aria-pressed="true">Classic</button>
-        <button type="button" class="pill-opt" id="modeLab" aria-pressed="false">Lab UI</button>
+        <button type="button" class="pill-opt" id="modeLight" aria-pressed="false">Light</button>
+        <button type="button" class="pill-opt" id="modeDark" aria-pressed="true">Dark</button>
       </div>
     </section>
 

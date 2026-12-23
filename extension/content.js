@@ -16,7 +16,9 @@
   installFont(document,'Branch Libre Baskerville','libre-baskerville-latin-400-normal')
   root.innerHTML = `
   <style>
-  :host{all:initial;color-scheme:light dark;font:400 13px/1.52 "Branch Recursive","Segoe UI",Arial,sans-serif;color:light-dark(#22333a,#e5f6ff);--paper:light-dark(#f3fbff,#112328);--card:light-dark(#fff,#0c1d22);--soft:light-dark(#def1fa,#20343b);--line:light-dark(#bdcac1,#30454a);--green:light-dark(#006c4d,#72daaf);--wire:light-dark(#56937e,#528a79)}
+  :host{all:initial;color-scheme:light dark;font:400 13px/1.52 "Branch Recursive","Segoe UI",Arial,sans-serif;color:light-dark(#22333a,#e5f6ff);--paper:light-dark(#f3fbff,#112328);--card:light-dark(#fff,#0c1d22);--soft:light-dark(#def1fa,#20343b);--line:light-dark(#bdcac1,#30454a);--green:light-dark(#006c4d,#72daaf);--wire:light-dark(#56937e,#528a79);--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-in-out:cubic-bezier(0.77,0,0.175,1)}
+  :host([data-theme="light"]){color-scheme:light}
+  :host([data-theme="dark"]){color-scheme:dark}
   *{box-sizing:border-box}
   [hidden]{display:none!important}
   button,textarea{font:inherit;color:inherit;border:0;background:none;border-radius:10px;padding:8px 11px}
@@ -31,11 +33,10 @@
   #rail button{position:relative}
   #rail button::after{content:attr(aria-label);position:absolute;right:calc(100% + 12px);white-space:nowrap;background:var(--paper);border:1px solid var(--line);padding:5px 10px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none}
   #rail button:is(:hover,:focus-visible)::after{opacity:1}
-  .mf-logo{display:block;width:24px;height:24px;flex:none;border-radius:6px;overflow:hidden;background:#071b22}
-  .mf-logo img{display:block;width:24px;height:24px;clip-path:inset(12.5% round 4px);transform:scale(1.06)}
   #toggle>*{grid-area:1/1}
+  #toggle img{display:block;width:24px;height:24px;flex:none}
   #toggle svg{opacity:0;transform:translateX(6px)}
-  #toggle:is(:hover,:focus-visible) .mf-logo{opacity:0;transform:translateX(-6px) scale(.8)}
+  #toggle:is(:hover,:focus-visible) img{opacity:0;transform:translateX(-6px) scale(.8)}
   #toggle:is(:hover,:focus-visible) svg{opacity:1;transform:none}
   #rail:has(#toggle:is(:hover,:focus-visible)){transform:translateX(-4px)}
   #actions{padding:0 8px 6px;border-bottom:1px solid var(--line)}
@@ -241,41 +242,40 @@
     #close .arrow{transition:opacity .14s,transform .14s}
     #close:is(:hover,:focus-visible)::after{transition:opacity .12s .28s}
   }
-  /* Experimental Lab UI (isolated under data-ui="lab", Classic untouched) */
-  :host([data-ui="lab"]){--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-in-out:cubic-bezier(0.77,0,0.175,1)}
+  /* Default UI transitions (always active) */
   /* #7 Origin-aware menu */
-  :host([data-ui="lab"]) #tools:not([hidden]){transform-origin:var(--tools-origin,top right);animation:mfMenuIn .18s var(--ease-out)}
+  #tools:not([hidden]){transform-origin:var(--tools-origin,top right);animation:mfMenuIn .18s var(--ease-out)}
   @keyframes mfMenuIn{from{opacity:0;transform:scale(.9) translateY(-4px)}}
   /* #8 Search expand (unrolls unmistakably from compact circle into full pill) */
-  :host([data-ui="lab"]) #find:not([hidden]) form{transform-origin:right center;animation:mfSearchUnroll .32s var(--ease-out)}
+  #find:not([hidden]) form{transform-origin:right center;animation:mfSearchUnroll .32s var(--ease-out)}
   @keyframes mfSearchUnroll{0%{opacity:.4;clip-path:inset(0 0 0 calc(100% - 36px) round 22px);border-color:var(--green)}100%{opacity:1;clip-path:inset(0 0 0 0% round 22px)}}
   /* #2 Inline Hold-to-Delete right inside #tools (no second confirm popup) */
-  :host([data-ui="lab"]) #tools #delete.hold-delete{position:relative;overflow:hidden;border-top:1px solid var(--line);border-radius:0 0 9px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 13px;user-select:none;touch-action:none;background:color-mix(in srgb,light-dark(#ad3831,#ffaca4) 7%,transparent);transition:transform .12s var(--ease-out)}
-  :host([data-ui="lab"]) #tools #delete.hold-delete::before{content:'';position:absolute;inset:0;background:light-dark(#ad3831,#e05e56);opacity:.34;transform-origin:left center;transform:scaleX(var(--hold,0));transition:transform .2s var(--ease-out);pointer-events:none}
-  :host([data-ui="lab"]) #tools #delete.hold-delete.holding{transform:scale(.985)}
-  :host([data-ui="lab"]) #tools #delete.hold-delete.holding::before{transition:none}
-  :host([data-ui="lab"]) #tools #delete.hold-delete.abort-shake{animation:mfHoldShake .26s var(--ease-out)}
+  #tools #delete.hold-delete{position:relative;overflow:hidden;border-top:1px solid var(--line);border-radius:0 0 9px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 13px;user-select:none;touch-action:none;background:color-mix(in srgb,light-dark(#ad3831,#ffaca4) 7%,transparent);transition:transform .12s var(--ease-out)}
+  #tools #delete.hold-delete::before{content:'';position:absolute;inset:0;background:light-dark(#ad3831,#e05e56);opacity:.34;transform-origin:left center;transform:scaleX(var(--hold,0));transition:transform .2s var(--ease-out);pointer-events:none}
+  #tools #delete.hold-delete.holding{transform:scale(.985)}
+  #tools #delete.hold-delete.holding::before{transition:none}
+  #tools #delete.hold-delete.abort-shake{animation:mfHoldShake .26s var(--ease-out)}
   @keyframes mfHoldShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
-  :host([data-ui="lab"]) #tools #delete.hold-delete .hold-hint{position:relative;z-index:1;font:500 10px/1 "Branch Source Code Pro",monospace;opacity:.8;margin-left:auto}
-  :host([data-ui="lab"]) #tools #delete.hold-delete .hold-label{position:relative;z-index:1;display:inline-flex;align-items:center;gap:0}
+  #tools #delete.hold-delete .hold-hint{position:relative;z-index:1;font:500 10px/1 "Branch Source Code Pro",monospace;opacity:.8;margin-left:auto}
+  #tools #delete.hold-delete .hold-label{position:relative;z-index:1;display:inline-flex;align-items:center;gap:0}
   /* #5 Gemini-style skeleton handoff + word-by-word fade/blur reveal */
   .mf-skel{display:grid;gap:10px;padding:6px 0}
   .mf-skel span{display:block;height:13px;border-radius:6px;background:linear-gradient(90deg,var(--soft) 0%,color-mix(in srgb,var(--green) 26%,var(--soft)) 50%,var(--soft) 100%);background-size:200% 100%;animation:mfShimmer 1.6s linear infinite}
   .mf-skel span:nth-child(2){width:88%}
   .mf-skel span:nth-child(3){width:60%}
   @keyframes mfShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-  :host([data-ui="lab"]) .mf-word{display:inline-block;opacity:0;transform:translateY(4px);filter:blur(4px);animation:mfWordIn .3s var(--ease-out) forwards;animation-delay:var(--wd,0ms)}
+  .mf-word{display:inline-block;opacity:0;transform:translateY(4px);filter:blur(4px);animation:mfWordIn .3s var(--ease-out) forwards;animation-delay:var(--wd,0ms)}
   @keyframes mfWordIn{to{opacity:1;transform:none;filter:blur(0)}}
-  /* #10 Liquid fill on Pin (unchanged) */
-  :host([data-ui="lab"]) .card.pin-splash{animation:mfLiquidPin .42s var(--ease-out)}
+  /* #10 Liquid fill on Pin */
+  .card.pin-splash{animation:mfLiquidPin .42s var(--ease-out)}
   @keyframes mfLiquidPin{0%{clip-path:inset(0 100% 0 0 round 11px);transform:scale(.97)}65%{clip-path:inset(0 0 0 0 round 11px);transform:scale(1.015)}100%{clip-path:inset(0 0 0 0 round 11px);transform:scale(1)}}
   @media(prefers-reduced-motion:reduce){
-    :host([data-ui="lab"]) #tools,:host([data-ui="lab"]) #find form,.mf-skel span,:host([data-ui="lab"]) .mf-word,:host([data-ui="lab"]) .card.pin-splash,:host([data-ui="lab"]) #tools #delete.hold-delete.abort-shake{animation:none!important;transition:none!important;opacity:1!important;filter:none!important;transform:none!important}
+    #tools,#find form,.mf-skel span,.mf-word,.card.pin-splash,#tools #delete.hold-delete.abort-shake{animation:none!important;transition:none!important;opacity:1!important;filter:none!important;transform:none!important}
   }
   </style>
   <div id="selectionBar"><button id="reply" hidden>↳ Reply in MarginFold</button></div>
   <div id="rail" hidden>
-    <button id="toggle" aria-label="Open sidebar"><span class="mf-logo"><img width="24" height="24" alt="" src="${chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'}"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <button id="toggle" aria-label="Open sidebar"><img width="24" height="24" alt="" src="${chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="2" y="2" width="20" height="20" rx="5"/>
         <path d="M8 3v18"/><path class="arrow" d="m16 9-3 3 3 3"/>
       </svg></button>
@@ -288,7 +288,7 @@
         <rect x="2" y="2" width="20" height="20" rx="5"/>
         <path d="M8 3v18"/><path class="arrow" d="m13 9 3 3-3 3"/>
       </svg>
-    </button><span class="mf-logo"><img width="24" height="24" alt="" src="${chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'}"></span><strong>MarginFold</strong></header>
+    </button><img width="24" height="24" alt="" style="display:block;flex:none" src="${chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'}"><strong>MarginFold</strong></header>
     <div id="actions">
       <button id="new">New branch</button>
       <button id="search" aria-expanded="false">Search branches</button>
@@ -306,22 +306,38 @@
   const reply = $('#reply')
   const bar = $('#selectionBar')
   const colors=['mint','blue','amber','rose']
-  let labUi=false
+  let theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'
   let lastPinId=null
   let holdTimer=null
   let holdResetTimer=null
-  function setLabUi(enabled){
-    labUi=Boolean(enabled)
-    if(labUi) host.dataset.ui='lab'
-    else delete host.dataset.ui
+  function syncFrameTheme(doc){
+    if(!doc?.documentElement) return
+    doc.documentElement.style.colorScheme=theme
+    const input=doc.querySelector('textarea,input')
+    if(input) input.style.color=theme==='dark'?'#e5f6ff':'#22333a'
   }
-  chrome.storage?.local?.get?.('mfLabUi').then(res=>setLabUi(Boolean(res?.mfLabUi))).catch(()=>{})
+  function setTheme(next){
+    if(next!=='light' && next!=='dark') return
+    theme=next
+    host.dataset.theme=theme
+    host.style.colorScheme=theme
+    for(const frame of root.querySelectorAll('iframe')) syncFrameTheme(frame.contentDocument)
+  }
+  setTheme(theme)
+  chrome.storage?.local?.get?.('mfTheme').then(res=>{
+    const val=res?.mfTheme
+    if(val==='light' || val==='dark') setTheme(val)
+  }).catch(()=>{})
   chrome.storage?.onChanged?.addListener((changes,area)=>{
-    if(area==='local' && 'mfLabUi' in changes) setLabUi(Boolean(changes.mfLabUi.newValue))
+    if(area==='local' && 'mfTheme' in changes){
+      const val=changes.mfTheme.newValue
+      if(val==='light' || val==='dark') setTheme(val)
+    }
   })
   // Wrap plain text nodes inside a freshly rendered Gemini-style reply for word-by-word fade/blur.
-  function applyGeminiWordReveal(container){
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  // Words below startFrom stay static so live streaming chunks never re-flicker earlier text.
+  function applyGeminiWordReveal(container,startFrom=0){
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
     const walker=document.createTreeWalker(container,NodeFilter.SHOW_TEXT)
     const nodes=[]
     let n
@@ -335,15 +351,20 @@
       for(const part of parts){
         if(!part) continue
         if(/^\s+$/.test(part)){frag.append(part);continue}
-        const sp=document.createElement('span')
-        sp.className='mf-word'
-        sp.style.setProperty('--wd',Math.min(idx*26,900)+'ms')
-        sp.textContent=part
-        frag.append(sp)
+        if(!reduce && idx>=startFrom){
+          const sp=document.createElement('span')
+          sp.className='mf-word'
+          sp.style.setProperty('--wd',Math.min((idx-startFrom)*26,400)+'ms')
+          sp.textContent=part
+          frag.append(sp)
+        }else{
+          frag.append(part)
+        }
         idx++
       }
       node.replaceWith(frag)
     }
+    return idx
   }
   function palette(parent,selected,choose){
     const group=add(parent,'div','','palette')
@@ -838,11 +859,11 @@
       if ($('#find').hidden) $('#search').click()
       else if (!open) { open = true; render() }
       sendResponse?.({ok: true, open})
-    } else if (msg.action === 'setLabUi') {
-      setLabUi(msg.enabled)
-      sendResponse?.({ok: true, labUi})
+    } else if (msg.action === 'setTheme') {
+      setTheme(msg.theme)
+      sendResponse?.({ok: true, theme})
     } else if (msg.action === 'status') {
-      sendResponse?.({open, labUi, branches: branches.filter(b => !blank(b)).length})
+      sendResponse?.({open, theme, branches: branches.filter(b => !blank(b)).length})
     }
   })
   document.addEventListener('click', event => {
@@ -939,15 +960,14 @@
     doc.body.style.cssText = 'margin:0;height:100vh;overflow:hidden'
     const input = doc.createElement(single ? 'input' : 'textarea')
     input.setAttribute('aria-label',frame.title)
-    input.style.cssText = 'display:block;box-sizing:border-box;width:100%;height:100%;resize:none;background:transparent;border:0;outline:none;font:400 13px/1.5 "Branch Recursive",Segoe UI, sans-serif;padding:7px 10px;user-select:text;color:'+getComputedStyle(form).color
-    doc.documentElement.style.colorScheme='light dark'
+    input.style.cssText = 'display:block;box-sizing:border-box;width:100%;height:100%;resize:none;background:transparent;border:0;outline:none;font:400 13px/1.5 "Branch Recursive",Segoe UI, sans-serif;padding:7px 10px;user-select:text'
     input.style.fontVariationSettings='"wght" 400, "CASL" 0, "MONO" 0'
-    input.style.color='light-dark(#22333a,#e5f6ff)'
     if(!single) input.style.scrollbarWidth='thin'
     const style=doc.createElement('style')
     style.textContent='textarea::placeholder,input::placeholder{font-family:"Branch Recursive",sans-serif;font-weight:400;color:light-dark(#557168,#849da1);opacity:1}'
     doc.head.append(style)
     doc.body.append(input)
+    syncFrameTheme(doc)
     input.onfocus = () => frame.style.borderColor='var(--green)'
     input.onblur = () => frame.style.borderColor=''
     input.onkeydown = e => {
@@ -1030,7 +1050,8 @@
     if(!e.target.closest('#tools,.more')) closeMenu()
   })
   document.addEventListener('pointerdown',e=>{if(e.target!==host)closeMenu()},true)
-  $('nav').addEventListener('scroll',closeMenu)
+  let autoScrollUntil=0
+  $('nav').addEventListener('scroll',()=>{if(performance.now()>=autoScrollUntil)closeMenu()})
   const icons={
     pin:'M15 3l6 6-3 1-4 5v4l-9-9h4l5-4z M10 14l-7 7',
     rename:'M4 16L16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1z M14 6l4 4',
@@ -1081,7 +1102,7 @@
     })
     button('pin',b.pinned?'Unpin':'Pin',()=>{
       b.pinned=!b.pinned
-      if(labUi && b.pinned) lastPinId=b.id
+      if(b.pinned) lastPinId=b.id
       persist()
       render()
     })
@@ -1116,15 +1137,7 @@
       render()
     }
     const disabled=subtree.some(item => waiting.has(item))
-    if(!labUi){
-      button('delete','Delete',() => {
-        tools.replaceChildren()
-        tools.className="edit"
-        add(tools,'span',subtree.length===1 ? 'Delete this branch?' : 'Delete this branch and '+(subtree.length-1)+' nested?')
-        button('cancel','Cancel',closeMenu)
-        button('confirm','Delete',performDelete)
-      }).disabled = disabled
-    }else{
+    {
       // #2 Clean inline Hold-to-Delete: calm "Delete" at rest, sweeps red on hold, flashes hint on early tap.
       const del=add(tools,'button','')
       del.id='delete'
@@ -1268,7 +1281,7 @@
         const node=add(container,'div','','node')
         const card=add(node,'div','','card')
         card.dataset.color=b.color || 'mint'
-        if(labUi && lastPinId===b.id){card.classList.add('pin-splash');lastPinId=null}
+        if(lastPinId===b.id){card.classList.add('pin-splash');lastPinId=null}
         const entry=add(card,'div','','entry')
         const hasChildren=groups.has(b.id)
         const arrow=add(entry,hasChildren?'button':'span','',hasChildren?'fold':'leaf')
@@ -1389,11 +1402,11 @@
       stream.id='stream'
       if(job.answer){
         formatted(stream,job.answer)
-        if(labUi) applyGeminiWordReveal(stream)
-      }else if(labUi){
+        job.revealedWords=applyGeminiWordReveal(stream,0)
+      }else{
         const skel=add(stream,'div','','mf-skel')
         add(skel,'span','');add(skel,'span','');add(skel,'span','')
-      }else stream.textContent=job.stage || 'Connecting…'
+      }
       const stop = add($('#composer'),'button','Stop')
       stop.id = 'stop'
       stop.onclick = () => job.cancel()
@@ -1499,7 +1512,9 @@
     log.scrollTop = log.scrollHeight
     const card=log.parentElement
     if(!card) return
+    const prevScrollTop=nav.scrollTop
     nav.scrollTop+=card.getBoundingClientRect().top-nav.getBoundingClientRect().top-12
+    if(Math.abs(nav.scrollTop-prevScrollTop)>0.5) autoScrollUntil=performance.now()+180
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
       log.animate([{opacity:0,transform:'translateY(-5px)'},{opacity:1,transform:'none'}],180)
   }
@@ -1597,6 +1612,7 @@
               const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<50
               stream.replaceChildren()
               formatted(stream,job.answer)
+              job.revealedWords=applyGeminiWordReveal(stream,job.revealedWords||0)
               if(atBottom) log.scrollTop=log.scrollHeight
             },80)
           }

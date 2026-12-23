@@ -43,6 +43,14 @@
   background: var(--paper);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -97,22 +105,11 @@ a {
   min-width: 0;
 }
 
-.logo-frame {
-  display: block;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: 7px;
-  overflow: hidden;
-  background: #071b22;
-}
-
 .logo {
   display: block;
   width: 28px;
   height: 28px;
-  clip-path: inset(12.5% round 5px);
-  transform: scale(1.06);
+  flex: none;
 }
 
 .wordmark {

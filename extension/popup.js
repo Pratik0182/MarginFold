@@ -1,13 +1,14 @@
 (() => {
   const CHATGPT_PREFIX = 'https://chatgpt.com/'
-  const LAB_KEY = 'mfLabUi'
+  const THEME_KEY = 'mfTheme'
 
   const $ = id => document.getElementById(id)
   const manifest = chrome.runtime.getManifest?.()
   if (manifest?.version) $('version').textContent = 'v' + manifest.version
 
   let activeTabId = null
-  let labUi = false
+  const systemTheme = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  let theme = systemTheme()
   let pillAnim = null
   const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -31,7 +32,7 @@
   // Tab pill glide: measures target inside padding-box, stretches slightly in transit,
   // and glides with a deliberate custom ease-in-out curve (interruptible on rapid clicks).
   function positionPill(targetBtn, animate) {
-    const track = $('pillSwitch')
+    const track = $('themeSwitch')
     const thumb = $('pillThumb')
     if (!track || !thumb || !targetBtn) return
     const tr = track.getBoundingClientRect()
@@ -71,26 +72,30 @@
     })
   }
 
-  function applyLabUi(enabled, animate = false) {
-    labUi = Boolean(enabled)
-    document.documentElement.dataset.ui = labUi ? 'lab' : 'classic'
-    $('pillSwitch').dataset.mode = labUi ? 'lab' : 'classic'
-    $('modeClassic').setAttribute('aria-pressed', String(!labUi))
-    $('modeLab').setAttribute('aria-pressed', String(labUi))
-    $('labHint').textContent = labUi ? 'Lab transitions' : 'Default UI'
-    positionPill(labUi ? $('modeLab') : $('modeClassic'), animate)
+  function applyTheme(next, animate = false) {
+    theme = next === 'light' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+    const meta = $('colorSchemeMeta')
+    if (meta) meta.setAttribute('content', theme)
+    $('themeSwitch').dataset.mode = theme
+    $('modeLight').setAttribute('aria-pressed', String(theme === 'light'))
+    $('modeDark').setAttribute('aria-pressed', String(theme === 'dark'))
+    $('themeHint').textContent = theme === 'dark' ? 'Dark mode' : 'Light mode'
+    positionPill(theme === 'dark' ? $('modeDark') : $('modeLight'), animate)
   }
 
-  async function setLabUi(enabled) {
-    const changed = Boolean(enabled) !== labUi
-    applyLabUi(enabled, changed)
+  async function setTheme(next) {
+    const normalized = next === 'light' ? 'light' : 'dark'
+    const changed = normalized !== theme
+    applyTheme(normalized, changed)
     try {
-      await chrome.storage?.local?.set({ [LAB_KEY]: labUi })
+      await chrome.storage?.local?.set({ [THEME_KEY]: theme })
     } catch {
       // Storage write failed; keep UI reflective of attempt.
     }
     if (activeTabId !== null) {
-      chrome.tabs.sendMessage(activeTabId, { action: 'setLabUi', enabled: labUi }).catch(() => {})
+      chrome.tabs.sendMessage(activeTabId, { action: 'setTheme', theme }).catch(() => {})
     }
   }
 
@@ -108,14 +113,15 @@
     let onChatGPT = false
 
     try {
-      const saved = await chrome.storage?.local?.get(LAB_KEY)
-      applyLabUi(Boolean(saved?.[LAB_KEY]), false)
+      const saved = await chrome.storage?.local?.get(THEME_KEY)
+      const val = saved?.[THEME_KEY]
+      applyTheme(val === 'light' || val === 'dark' ? val : systemTheme(), false)
     } catch {
-      applyLabUi(false, false)
+      applyTheme(systemTheme(), false)
     }
 
     // Re-align pill cleanly after bundled fonts settle.
-    document.fonts?.ready?.then(() => positionPill(labUi ? $('modeLab') : $('modeClassic'), false))
+    document.fonts?.ready?.then(() => positionPill(theme === 'dark' ? $('modeDark') : $('modeLight'), false))
 
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
@@ -143,8 +149,8 @@
       $('openChatBtn').hidden = false
     }
 
-    $('modeClassic').addEventListener('click', () => setLabUi(false))
-    $('modeLab').addEventListener('click', () => setLabUi(true))
+    $('modeLight').addEventListener('click', () => setTheme('light'))
+    $('modeDark').addEventListener('click', () => setTheme('dark'))
 
     $('toggleBtn').addEventListener('click', async () => {
       const res = await sendToTab({ toggle: true })
