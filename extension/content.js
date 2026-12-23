@@ -31,9 +31,11 @@
   #rail button{position:relative}
   #rail button::after{content:attr(aria-label);position:absolute;right:calc(100% + 12px);white-space:nowrap;background:var(--paper);border:1px solid var(--line);padding:5px 10px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none}
   #rail button:is(:hover,:focus-visible)::after{opacity:1}
+  .mf-logo{display:block;width:24px;height:24px;flex:none;border-radius:6px;overflow:hidden;background:#071b22}
+  .mf-logo img{display:block;width:24px;height:24px;clip-path:inset(12.5% round 4px);transform:scale(1.06)}
   #toggle>*{grid-area:1/1}
   #toggle svg{opacity:0;transform:translateX(6px)}
-  #toggle:is(:hover,:focus-visible) img{opacity:0;transform:translateX(-6px) scale(.8)}
+  #toggle:is(:hover,:focus-visible) .mf-logo{opacity:0;transform:translateX(-6px) scale(.8)}
   #toggle:is(:hover,:focus-visible) svg{opacity:1;transform:none}
   #rail:has(#toggle:is(:hover,:focus-visible)){transform:translateX(-4px)}
   #actions{padding:0 8px 6px;border-bottom:1px solid var(--line)}
@@ -273,7 +275,7 @@
   </style>
   <div id="selectionBar"><button id="reply" hidden>↳ Reply in MarginFold</button></div>
   <div id="rail" hidden>
-    <button id="toggle" aria-label="Open sidebar"><img width="24" height="24" alt="" style="border-radius:5px" src="${chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <button id="toggle" aria-label="Open sidebar"><span class="mf-logo"><img width="24" height="24" alt="" src="${chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'}"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="2" y="2" width="20" height="20" rx="5"/>
         <path d="M8 3v18"/><path class="arrow" d="m16 9-3 3 3 3"/>
       </svg></button>
@@ -286,7 +288,7 @@
         <rect x="2" y="2" width="20" height="20" rx="5"/>
         <path d="M8 3v18"/><path class="arrow" d="m13 9 3 3-3 3"/>
       </svg>
-    </button><img width="24" height="24" alt="" style="border-radius:5px" src="${chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'}"><strong>MarginFold</strong></header>
+    </button><span class="mf-logo"><img width="24" height="24" alt="" src="${chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'}"></span><strong>MarginFold</strong></header>
     <div id="actions">
       <button id="new">New branch</button>
       <button id="search" aria-expanded="false">Search branches</button>

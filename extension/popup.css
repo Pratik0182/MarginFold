@@ -3,7 +3,7 @@
   src: url("fonts/recursive-latin-full-normal.woff2") format("woff2");
   font-weight: 300 1000;
   font-style: normal;
-  font-display: swap;
+  font-display: block;
 }
 
 @font-face {
@@ -11,7 +11,7 @@
   src: url("fonts/libre-baskerville-latin-400-normal.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: block;
 }
 
 @font-face {
@@ -19,7 +19,7 @@
   src: url("fonts/source-code-pro-latin-400-normal.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: block;
 }
 
 :root {
@@ -39,7 +39,6 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   font: 400 13px/1.45 "Branch Recursive", "Segoe UI", Arial, sans-serif;
-  font-variation-settings: "MONO" 0, "CASL" 0;
   color: var(--ink);
   background: var(--paper);
 }
@@ -58,6 +57,7 @@ body {
   padding: 0;
   width: 304px;
   overflow: hidden;
+  font-family: "Branch Recursive", "Segoe UI", Arial, sans-serif;
   background: var(--paper);
   color: var(--ink);
 }
