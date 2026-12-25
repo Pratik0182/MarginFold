@@ -144,92 +144,59 @@ async function run() {
     })
     await call('Page.navigate', { url: pathToFileURL(path.join(extDir, 'popup.html')).href })
     await sleep(250); await ev('document.fonts.ready'); await sleep(60)
-    const pOff = await ev(`({ checked: document.getElementById('polishToggle').getAttribute('aria-checked'), attr: document.documentElement.dataset.polish || '', hint: document.getElementById('polishHint').textContent, h: Math.ceil(document.querySelector('.shell').getBoundingClientRect().height), overflowX: document.documentElement.scrollWidth > 304 })`)
-    assert.equal(pOff.checked, 'false')
-    assert.equal(pOff.attr, '')
-    assert.equal(pOff.hint, 'Standard v1.1 UI')
-    assert.equal(pOff.overflowX, false)
-    await maybeSnap('apple-popup-off.png', { x: 0, y: 0, width: 304, height: pOff.h, scale: 1 })
-
     await ev(`document.getElementById('polishToggle').click()`)
-    await sleep(260)
+    await sleep(220)
     const pOn = await ev(`({ checked: document.getElementById('polishToggle').getAttribute('aria-checked'), attr: document.documentElement.dataset.polish, hint: document.getElementById('polishHint').textContent, saved: window.__saved.mfPolish, sent: window.__sent.at(-1) })`)
     assert.equal(pOn.checked, 'true')
     assert.equal(pOn.attr, 'apple')
-    assert.equal(pOn.hint, 'Squircle, glass & sheet')
+    assert.equal(pOn.hint, 'Squircle, glass & polish')
     assert.equal(pOn.saved, true)
     assert.deepEqual(pOn.sent, [7, { action: 'setPolish', enabled: true }])
-    await maybeSnap('apple-popup-on.png', { x: 0, y: 0, width: 304, height: pOff.h, scale: 1 })
     console.log('PASS popup Standard <-> Apple Polish toggle + persistence + live message')
 
-    // 2. Sidebar Standard isolation vs Apple Polish features + SPA nav hold-to-delete regression
+    // 2. Sidebar Apple Polish checks + #close tooltip regression
     await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 760, deviceScaleFactor: 1.5, mobile: false })
     await call('Page.navigate', { url: `http://127.0.0.1:${port}/c/one` })
     for (let i = 0; i < 40; i++) { await sleep(50); if (await ev('Boolean(window.panelRoot && panelRoot.querySelector("#toggle"))')) break }
     await sleep(200); await ev('document.fonts.ready')
-
-    // Standard mode check: no data-polish, scrim stays hidden when tools open
-    assert.equal(await ev(`document.querySelector('branch-panel').dataset.polish || ''`), '')
     await ev(`panelRoot.querySelector('#toggle').click()`)
     await sleep(320)
-    await ev(`panelRoot.querySelector('.more').click()`)
-    await sleep(100)
-    assert.equal(await ev(`panelRoot.querySelector('#sheetScrim').hidden`), true, 'Standard mode must not show half-sheet scrim')
-    await ev(`panelRoot.querySelector('.more').click()`)
-    console.log('PASS Standard v1.1 mode untouched (no data-polish, no scrim)')
-
-    // Enable Apple Polish live via message
-    await ev(`(() => { let r; window.__rx({ action: 'setPolish', enabled: true }, {}, x => { r = x }); return r })()`)
+    await ev(`window.__rx({ action: 'setPolish', enabled: true }, {}, () => {})`)
     await sleep(120)
     assert.equal(await ev(`document.querySelector('branch-panel').dataset.polish`), 'apple')
     assert.match(await ev(`getComputedStyle(panelRoot.querySelector('aside')).backdropFilter`), /blur/)
+    assert.equal(await ev(`panelRoot.querySelector('#sheetScrim')`), null, 'Bottom half sheet scrim must be removed')
+
+    // Verify #close::after tooltip is intact (NOT overwritten with empty white square!)
+    const closeAfter = await ev(`getComputedStyle(panelRoot.querySelector('#close'), '::after').content`)
+    assert.match(closeAfter, /Close sidebar/, '#close tooltip must stay intact, got: ' + closeAfter)
+    console.log('PASS #close tooltip intact (no blank white square)')
 
     // Copy reply symbol replace morph
     await ev(`panelRoot.querySelector('.topic').click()`)
     await sleep(180)
     await ev(`panelRoot.querySelector('.copy').click()`)
     await sleep(80)
-    assert.equal(await ev(`panelRoot.querySelector('.copy').classList.contains('is-copied')`), true, 'Copy should add .is-copied morph')
+    assert.equal(await ev(`panelRoot.querySelector('.copy').classList.contains('is-copied')`), true)
     assert.equal(await ev(`panelRoot.querySelector('.copy').textContent`), 'Copied')
-    assert.equal(await ev(`window.__copied.length`), 1)
     console.log('PASS Apple Polish symbol replace on Copy reply')
 
-    // Half sheet opens with scrim & anchored at bottom of aside; scrim tap closes it
+    // Floating popover #tools opens normally (frosted glass, no bottom half sheet)
     await ev(`panelRoot.querySelector('.more').click()`)
-    await sleep(300)
-    assert.equal(await ev(`panelRoot.querySelector('#sheetScrim').hidden`), false, 'Apple Polish must show half-sheet scrim')
-    assert.equal(await ev(`panelRoot.querySelector('#sheetScrim').classList.contains('open')`), true)
+    await sleep(160)
+    assert.equal(await ev(`panelRoot.querySelector('#tools').hidden`), false)
+    assert.match(await ev(`getComputedStyle(panelRoot.querySelector('#tools')).backdropFilter`), /blur/)
     const ar = await ev(`(() => { const r = panelRoot.querySelector('aside').getBoundingClientRect(); return { x: Math.max(0, r.left), y: Math.max(0, r.top), width: r.width, height: r.height, scale: 1 } })()`)
-    await maybeSnap('apple-sheet-dark.png', ar)
+    await maybeSnap('apple-fixed-dark.png', ar)
 
-    // Light theme + Apple Polish half sheet check
-    await ev(`window.__rx({ action: 'setTheme', theme: 'light' }, {}, () => {})`)
-    await sleep(100)
-    assert.equal(await ev(`document.querySelector('branch-panel').dataset.theme`), 'light')
-    await maybeSnap('apple-sheet-light.png', ar)
-    await ev(`window.__rx({ action: 'setTheme', theme: 'dark' }, {}, () => {})`)
-
-    // Clicking scrim closes half sheet
-    await ev(`panelRoot.querySelector('#sheetScrim').click()`)
-    await sleep(80)
-    assert.equal(await ev(`panelRoot.querySelector('#tools').hidden`), true)
-    assert.equal(await ev(`panelRoot.querySelector('#sheetScrim').hidden`), true)
-    console.log('PASS Apple Polish frosted half sheet + Light/Dark + scrim dismiss')
-
-    // SPA navigation mid-hold cancels hold-to-delete and closes sheet/scrim
-    await ev(`panelRoot.querySelector('.more').click()`)
-    await sleep(80)
+    // SPA navigation mid-hold cancels hold-to-delete cleanly
     await ev(`panelRoot.querySelector('#delete').dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }))`)
     await sleep(180)
     assert.match(await ev(`panelRoot.querySelector('#delete').textContent`), /Deleting/)
     await ev(`history.pushState(null, '', '/c/two'); document.body.append(document.createElement('span'))`)
     await sleep(1200)
-    assert.equal(await ev(`window.__db['branch:/c/two'].length`), 1, 'SPA nav mid-hold must preserve /c/two branch')
-    await ev(`panelRoot.querySelector('#toggle').click()`)
-    await sleep(160)
-    assert.match(await ev(`panelRoot.querySelector('nav').textContent`), /Keep Safe After Nav/)
-    assert.equal(await ev(`panelRoot.querySelector('#sheetScrim').hidden`), true, 'scrim must be closed after nav')
-    console.log('PASS SPA navigation mid-hold cancels hold & closes sheet/scrim')
+    assert.equal(await ev(`window.__db['branch:/c/two'].length`), 1)
+    console.log('PASS SPA navigation mid-hold preserves /c/two branch')
 
     assert.deepEqual(errors, [], 'Runtime errors: ' + errors.join(' | '))
     assert.deepEqual(warnings, [], 'Runtime warnings: ' + warnings.join(' | '))

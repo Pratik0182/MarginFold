@@ -108,7 +108,7 @@
     const btn = $('polishToggle')
     if (btn) btn.setAttribute('aria-checked', String(polish))
     const hint = $('polishHint')
-    if (hint) hint.textContent = polish ? 'Squircle, glass & sheet' : 'Standard v1.1 UI'
+    if (hint) hint.textContent = polish ? 'Squircle, glass & polish' : 'Standard v1.1 UI'
   }
 
   async function setPolish(enabled) {
