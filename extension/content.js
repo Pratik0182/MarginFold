@@ -277,11 +277,10 @@
   #rail{border-radius:28px;corner-shape:squircle;background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filter:blur(20px) saturate(1.45);-webkit-backdrop-filter:blur(20px) saturate(1.45)}
   #selectionBar{background:color-mix(in srgb,var(--paper) 84%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-radius:16px;corner-shape:squircle}
   .card{border-radius:15px;corner-shape:squircle;background:color-mix(in srgb,var(--card) 92%,transparent)}
-  #composer iframe{border-radius:15px;corner-shape:squircle}
+  #composer form{border-radius:15px;corner-shape:squircle}
   #tools{border-radius:16px;corner-shape:squircle;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(20px) saturate(1.45);-webkit-backdrop-filter:blur(20px) saturate(1.45)}
-  /* Relative font scaling & balanced wrapping */
-  .prose{font-size:0.96em;line-height:1.56;text-wrap:pretty}
-  .topic span{text-wrap:pretty}
+  /* Relative font scaling & balanced wrapping (use longhand so nowrap is preserved) */
+  .prose{font-size:0.96em;line-height:1.56;text-wrap-style:pretty}
   /* Tabular numerals on rolling reply counter */
   .topic small{font-variant-numeric:tabular-nums;display:inline-block}
   /* Symbol replace + subtle tactile feedback on Copy reply */
