@@ -120,9 +120,9 @@ async function run() {
     sid = (await call('Target.attachToTarget', { targetId: targetInfos.find(t => t.type === 'page').targetId, flatten: true }, false)).sessionId
     await call('Page.enable'); await call('Runtime.enable'); await call('Log.enable')
 
-    // 1. Popup Standard <-> Apple Polish toggle + persistence + message
+    // 1. Popup has no experimental UI toggle and Theme switch still persists
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
-    await call('Emulation.setDeviceMetricsOverride', { width: 304, height: 440, deviceScaleFactor: 2, mobile: false })
+    await call('Emulation.setDeviceMetricsOverride', { width: 304, height: 380, deviceScaleFactor: 2, mobile: false })
     await call('Page.addScriptToEvaluateOnNewDocument', {
       source: `
         window.__saved = {}; window.__sent = [];
@@ -131,39 +131,37 @@ async function run() {
           storage: { local: {
             get: async k => {
               if (Array.isArray(k)) { const o = {}; for (const x of k) o[x] = window.__saved[x]; return o }
+              if (typeof k === 'string') return { [k]: window.__saved[k] }
               return { ...window.__saved }
             },
             set: async o => Object.assign(window.__saved, o)
           }},
           tabs: {
             query: async () => [{ id: 7, url: 'https://chatgpt.com/c/one' }],
-            sendMessage: async (id, m) => { window.__sent.push([id, m]); return m.action === 'status' ? { open: false, theme: 'dark', polish: false } : { ok: true } }
+            sendMessage: async (id, m) => { window.__sent.push([id, m]); return m.action === 'status' ? { open: false, theme: 'dark' } : { ok: true } }
           }
         };
       `
     })
     await call('Page.navigate', { url: pathToFileURL(path.join(extDir, 'popup.html')).href })
     await sleep(250); await ev('document.fonts.ready'); await sleep(60)
-    await ev(`document.getElementById('polishToggle').click()`)
+    assert.equal(await ev(`document.getElementById('polishToggle')`), null, 'Experimental toggle must be removed from popup')
+    await ev(`document.getElementById('modeLight').click()`)
     await sleep(220)
-    const pOn = await ev(`({ checked: document.getElementById('polishToggle').getAttribute('aria-checked'), attr: document.documentElement.dataset.polish, hint: document.getElementById('polishHint').textContent, saved: window.__saved.mfPolish, sent: window.__sent.at(-1) })`)
-    assert.equal(pOn.checked, 'true')
-    assert.equal(pOn.attr, 'apple')
-    assert.equal(pOn.hint, 'Squircle, glass & polish')
-    assert.equal(pOn.saved, true)
-    assert.deepEqual(pOn.sent, [7, { action: 'setPolish', enabled: true }])
-    console.log('PASS popup Standard <-> Apple Polish toggle + persistence + live message')
+    const tState = await ev(`({ theme: document.documentElement.dataset.theme, saved: window.__saved.mfTheme, sent: window.__sent.at(-1) })`)
+    assert.equal(tState.theme, 'light')
+    assert.equal(tState.saved, 'light')
+    assert.deepEqual(tState.sent, [7, { action: 'setTheme', theme: 'light' }])
+    console.log('PASS popup has no extra UI toggle and Theme switch persists')
 
-    // 2. Sidebar Apple Polish checks + #close tooltip regression
+    // 2. Sidebar default surface polish checks + #close tooltip regression
     await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 760, deviceScaleFactor: 1.5, mobile: false })
     await call('Page.navigate', { url: `http://127.0.0.1:${port}/c/one` })
     for (let i = 0; i < 40; i++) { await sleep(50); if (await ev('Boolean(window.panelRoot && panelRoot.querySelector("#toggle"))')) break }
     await sleep(200); await ev('document.fonts.ready')
     await ev(`panelRoot.querySelector('#toggle').click()`)
     await sleep(320)
-    await ev(`window.__rx({ action: 'setPolish', enabled: true }, {}, () => {})`)
-    await sleep(120)
-    assert.equal(await ev(`document.querySelector('branch-panel').dataset.polish`), 'apple')
+    assert.equal(await ev(`document.querySelector('branch-panel').dataset.polish`), undefined)
     assert.match(await ev(`getComputedStyle(panelRoot.querySelector('aside')).backdropFilter`), /blur/)
     assert.equal(await ev(`panelRoot.querySelector('#sheetScrim')`), null, 'Bottom half sheet scrim must be removed')
 
@@ -172,14 +170,14 @@ async function run() {
     assert.match(closeAfter, /Close sidebar/, '#close tooltip must stay intact, got: ' + closeAfter)
     console.log('PASS #close tooltip intact (no blank white square)')
 
-    // Copy reply symbol replace morph
+    // Copy reply symbol replace morph (default on)
     await ev(`panelRoot.querySelector('.topic').click()`)
     await sleep(180)
     await ev(`panelRoot.querySelector('.copy').click()`)
     await sleep(80)
     assert.equal(await ev(`panelRoot.querySelector('.copy').classList.contains('is-copied')`), true)
     assert.equal(await ev(`panelRoot.querySelector('.copy').textContent`), 'Copied')
-    console.log('PASS Apple Polish symbol replace on Copy reply')
+    console.log('PASS Copy reply symbol replace morph works by default')
 
     // Floating popover #tools opens normally (frosted glass, no bottom half sheet)
     await ev(`panelRoot.querySelector('.more').click()`)
@@ -187,7 +185,7 @@ async function run() {
     assert.equal(await ev(`panelRoot.querySelector('#tools').hidden`), false)
     assert.match(await ev(`getComputedStyle(panelRoot.querySelector('#tools')).backdropFilter`), /blur/)
     const ar = await ev(`(() => { const r = panelRoot.querySelector('aside').getBoundingClientRect(); return { x: Math.max(0, r.left), y: Math.max(0, r.top), width: r.width, height: r.height, scale: 1 } })()`)
-    await maybeSnap('apple-fixed-dark.png', ar)
+    await maybeSnap('default-polish-dark.png', ar)
 
     // SPA navigation mid-hold cancels hold-to-delete cleanly
     await ev(`panelRoot.querySelector('#delete').dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }))`)
@@ -200,7 +198,7 @@ async function run() {
 
     assert.deepEqual(errors, [], 'Runtime errors: ' + errors.join(' | '))
     assert.deepEqual(warnings, [], 'Runtime warnings: ' + warnings.join(' | '))
-    console.log('ALL APPLE POLISH & REGRESSION CHECKS PASSED (0 errors, 0 warnings)')
+    console.log('ALL SURFACE POLISH & REGRESSION CHECKS PASSED (0 errors, 0 warnings)')
   } finally {
     chrome.kill()
     srv.close()

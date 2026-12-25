@@ -1,7 +1,6 @@
 (() => {
   const CHATGPT_PREFIX = 'https://chatgpt.com/'
   const THEME_KEY = 'mfTheme'
-  const POLISH_KEY = 'mfPolish'
 
   const $ = id => document.getElementById(id)
   const manifest = chrome.runtime.getManifest?.()
@@ -10,7 +9,6 @@
   let activeTabId = null
   const systemTheme = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   let theme = systemTheme()
-  let polish = false
   let pillAnim = null
   const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -101,28 +99,6 @@
     }
   }
 
-  function applyPolish(enabled) {
-    polish = Boolean(enabled)
-    if (polish) document.documentElement.dataset.polish = 'apple'
-    else delete document.documentElement.dataset.polish
-    const btn = $('polishToggle')
-    if (btn) btn.setAttribute('aria-checked', String(polish))
-    const hint = $('polishHint')
-    if (hint) hint.textContent = polish ? 'Squircle, glass & polish' : 'Standard v1.1 UI'
-  }
-
-  async function setPolish(enabled) {
-    applyPolish(enabled)
-    try {
-      await chrome.storage?.local?.set({ [POLISH_KEY]: polish })
-    } catch {
-      // Storage write failed; keep UI reflective of attempt.
-    }
-    if (activeTabId !== null) {
-      chrome.tabs.sendMessage(activeTabId, { action: 'setPolish', enabled: polish }).catch(() => {})
-    }
-  }
-
   async function sendToTab(payload) {
     if (activeTabId === null) return null
     try {
@@ -137,13 +113,11 @@
     let onChatGPT = false
 
     try {
-      const saved = await chrome.storage?.local?.get([THEME_KEY, POLISH_KEY])
+      const saved = await chrome.storage?.local?.get(THEME_KEY)
       const val = saved?.[THEME_KEY]
       applyTheme(val === 'light' || val === 'dark' ? val : systemTheme(), false)
-      applyPolish(Boolean(saved?.[POLISH_KEY]))
     } catch {
       applyTheme(systemTheme(), false)
-      applyPolish(false)
     }
 
     // Re-align pill cleanly after bundled fonts settle.
@@ -177,7 +151,6 @@
 
     $('modeLight').addEventListener('click', () => setTheme('light'))
     $('modeDark').addEventListener('click', () => setTheme('dark'))
-    $('polishToggle').addEventListener('click', () => setPolish(!polish))
 
     $('toggleBtn').addEventListener('click', async () => {
       const res = await sendToTab({ toggle: true })
