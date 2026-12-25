@@ -1427,15 +1427,17 @@
           focusComposer()
         }
         const copy=add(log,'button','Copy reply','copy')
+        let copyTimer=null
         copy.onclick=async()=>{
+          if(copyTimer){clearTimeout(copyTimer);copyTimer=null}
           try {
             await navigator.clipboard.writeText(content)
             copy.textContent='Copied'
             copy.classList.add('is-copied')
             haptic(10)
           }
-          catch { copy.textContent='Select text to copy' }
-          setTimeout(()=>{copy.classList.remove('is-copied');copy.textContent='Copy reply'},1600)
+          catch { copy.classList.remove('is-copied'); copy.textContent='Select text to copy' }
+          copyTimer=setTimeout(()=>{copyTimer=null;copy.classList.remove('is-copied');copy.textContent='Copy reply'},1600)
         }
       }
     })
@@ -1735,6 +1737,7 @@
     for (const job of waiting.values()) job.cancel()
     saveError=''
     errors.clear()
+    lastCounts.clear()
     key = next
     branches = []
     open = false
