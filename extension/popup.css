@@ -283,6 +283,82 @@ a {
   color: #ffffff;
 }
 
+/* Experimental Apple Polish toggle (off by default, v1.1.0 untouched) */
+.polish-strip {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.polish-toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  cursor: pointer;
+  flex: none;
+  transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+
+.polish-toggle[aria-checked="true"] {
+  background: var(--cta-bg);
+  border-color: var(--cta-bg);
+}
+
+.polish-knob {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: 18px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 1px 3px #0004;
+  transition: transform 220ms var(--ease-out), background-color 180ms ease;
+}
+
+.polish-toggle[aria-checked="true"] .polish-knob {
+  transform: translateX(20px);
+  background: #ffffff;
+}
+
+.polish-toggle:active .polish-knob {
+  transform: scaleX(1.14);
+}
+
+.polish-toggle[aria-checked="true"]:active .polish-knob {
+  transform: translateX(20px) scaleX(1.14);
+}
+
+/* Continuous squircle corners & balanced type when Apple Polish is enabled */
+:root[data-polish="apple"] .primary-btn,
+:root[data-polish="apple"] .secondary-btn {
+  border-radius: 13px;
+  corner-shape: squircle;
+}
+
+:root[data-polish="apple"] .tagline {
+  font-size: 0.96rem;
+  text-wrap: pretty;
+}
+
+:root[data-polish="apple"] .shell {
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polish-toggle,
+  .polish-knob {
+    transition: none;
+  }
+}
+
 /* Footer */
 .footer {
   padding-top: 10px;

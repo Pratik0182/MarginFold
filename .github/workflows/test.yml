@@ -27,3 +27,5 @@ jobs:
         run: node --test tests/worker.test.js tests/routing.test.cjs
       - name: Headless Chrome regression tests
         run: node tests/keyboard.test.cjs
+      - name: Theme, Polish toggle, and SPA navigation tests
+        run: node tests/polish.test.cjs

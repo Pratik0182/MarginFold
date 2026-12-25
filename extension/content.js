@@ -272,6 +272,46 @@
   @media(prefers-reduced-motion:reduce){
     #tools,#find form,.mf-skel span,.mf-word,.card.pin-splash,#tools #delete.hold-delete.abort-shake{animation:none!important;transition:none!important;opacity:1!important;filter:none!important;transform:none!important}
   }
+  /* Experimental Apple Polish (off by default, isolated under data-polish="apple") */
+  #sheetScrim{position:absolute;inset:0;z-index:2;background:#00000040;opacity:0;pointer-events:none;transition:opacity 200ms var(--ease-out)}
+  :host([data-polish="apple"]){--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
+  /* #1 Continuous squircle corners (progressive enhancement in Chromium 139+) */
+  :host([data-polish="apple"]) aside{border-radius:22px;corner-shape:squircle;background:color-mix(in srgb,var(--paper) 84%,transparent);backdrop-filter:blur(22px) saturate(1.45);-webkit-backdrop-filter:blur(22px) saturate(1.45)}
+  :host([data-polish="apple"]) #rail{border-radius:28px;corner-shape:squircle;background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filter:blur(20px) saturate(1.45);-webkit-backdrop-filter:blur(20px) saturate(1.45)}
+  :host([data-polish="apple"]) #selectionBar{background:color-mix(in srgb,var(--paper) 84%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-radius:16px;corner-shape:squircle}
+  :host([data-polish="apple"]) .card{border-radius:15px;corner-shape:squircle;background:color-mix(in srgb,var(--card) 92%,transparent)}
+  :host([data-polish="apple"]) #composer iframe{border-radius:15px;corner-shape:squircle}
+  /* #2 Dynamic Type-friendly relative scaling & balanced wrapping */
+  :host([data-polish="apple"]) .prose{font-size:0.96em;line-height:1.56;text-wrap:pretty}
+  :host([data-polish="apple"]) .topic span{text-wrap:pretty}
+  /* #3 Rolling numbers: tabular numerals on reply counter */
+  :host([data-polish="apple"]) .topic small{font-variant-numeric:tabular-nums;display:inline-block}
+  /* #4 Symbol replace + subtle tactile feedback on Copy reply */
+  :host([data-polish="apple"]) .copy{transition:transform 140ms var(--ease-out),color 180ms ease,background-color 160ms ease}
+  :host([data-polish="apple"]) .copy:active{transform:scale(0.96)}
+  :host([data-polish="apple"]) .copy.is-copied{color:var(--green);animation:mfCopyPop 240ms var(--ease-out)}
+  :host([data-polish="apple"]) .copy.is-copied:before{content:"✓";border:0;box-shadow:none;width:auto;height:auto;font-weight:700;margin-right:5px}
+  @keyframes mfCopyPop{0%{transform:scale(0.94);filter:blur(1px)}60%{transform:scale(1.03);filter:blur(0)}100%{transform:scale(1)}}
+  /* #6 Adaptive semantic scrollbar */
+  :host([data-polish="apple"]) nav{scrollbar-color:color-mix(in srgb,var(--muted) 42%,transparent) transparent}
+  /* #7 Generous tap targets (expanded hit area without visual bloat) */
+  :host([data-polish="apple"]) :is(.more,.fold,#close,.swatch,#find form button){position:relative}
+  :host([data-polish="apple"]) :is(.more,.fold,#close,.swatch,#find form button)::after{content:'';position:absolute;inset:-6px}
+  :host([data-polish="apple"]) #rail button{width:40px;height:40px}
+  /* #9 Anchored translucent half sheet for #tools */
+  :host([data-polish="apple"]) #sheetScrim.open{opacity:1;pointer-events:auto;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+  :host([data-polish="apple"]) #tools{left:8px;right:8px;bottom:8px;top:auto!important;min-width:0;padding:12px 10px 10px;border-radius:22px;corner-shape:squircle;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);box-shadow:0 12px 40px #0005,inset 0 1px 0 color-mix(in srgb,var(--ink) 12%,transparent)}
+  :host([data-polish="apple"]) #tools::before{content:'';display:block;width:36px;height:4px;border-radius:999px;background:color-mix(in srgb,var(--ink) 28%,transparent);margin:0 auto 10px}
+  :host([data-polish="apple"]) #tools:not([hidden]){transform-origin:center bottom;animation:mfSheetUp 280ms var(--ease-drawer)}
+  :host([data-polish="apple"]) #tools.edit{left:8px;right:8px;bottom:8px;padding:10px}
+  :host([data-polish="apple"]) #tools.edit::before{display:none}
+  :host([data-polish="apple"]) #tools button{min-height:40px;display:flex;align-items:center;border-radius:12px;corner-shape:squircle}
+  :host([data-polish="apple"]) #tools #delete.hold-delete{border-radius:12px;corner-shape:squircle;margin-top:4px;border-top:0}
+  :host([data-polish="apple"]) #tools .palette{padding:2px 6px 8px;justify-content:space-around}
+  @keyframes mfSheetUp{from{opacity:0;transform:translateY(28px) scale(0.98)}}
+  @media(prefers-reduced-motion:reduce){
+    :host([data-polish="apple"]) #tools,:host([data-polish="apple"]) .copy.is-copied,:host([data-polish="apple"]) #sheetScrim{animation:none!important;transition:none!important;transform:none!important;filter:none!important}
+  }
   </style>
   <div id="selectionBar"><button id="reply" hidden>↳ Reply in MarginFold</button></div>
   <div id="rail" hidden>
@@ -295,6 +335,7 @@
     </div>
     <section id="find" hidden><div id="results"></div></section>
     <nav aria-label="Conversation branches"></nav>
+    <div id="sheetScrim" hidden></div>
     <div id="tools" hidden></div>
     <div id="empty">Highlight a sentence. Start a thread. Keep your place. Select text in a ChatGPT answer and choose <b>↳ Reply</b> to start a branch.</div>
 
@@ -307,9 +348,17 @@
   const bar = $('#selectionBar')
   const colors=['mint','blue','amber','rose']
   let theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'
+  let polish=false
   let lastPinId=null
   let holdTimer=null
   let holdResetTimer=null
+  const lastCounts=new Map()
+  const haptic=ms=>{if(polish && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms)}
+  function setPolish(enabled){
+    polish=Boolean(enabled)
+    if(polish) host.dataset.polish='apple'
+    else delete host.dataset.polish
+  }
   function syncFrameTheme(doc){
     if(!doc?.documentElement) return
     doc.documentElement.style.colorScheme=theme
@@ -324,14 +373,18 @@
     for(const frame of root.querySelectorAll('iframe')) syncFrameTheme(frame.contentDocument)
   }
   setTheme(theme)
-  chrome.storage?.local?.get?.('mfTheme').then(res=>{
+  chrome.storage?.local?.get?.(['mfTheme','mfPolish']).then(res=>{
     const val=res?.mfTheme
     if(val==='light' || val==='dark') setTheme(val)
+    if('mfPolish' in (res||{})) setPolish(Boolean(res.mfPolish))
   }).catch(()=>{})
   chrome.storage?.onChanged?.addListener((changes,area)=>{
     if(area==='local' && 'mfTheme' in changes){
       const val=changes.mfTheme.newValue
       if(val==='light' || val==='dark') setTheme(val)
+    }
+    if(area==='local' && 'mfPolish' in changes){
+      setPolish(Boolean(changes.mfPolish.newValue))
     }
   })
   // Wrap plain text nodes inside a freshly rendered Gemini-style reply for word-by-word fade/blur.
@@ -862,8 +915,11 @@
     } else if (msg.action === 'setTheme') {
       setTheme(msg.theme)
       sendResponse?.({ok: true, theme})
+    } else if (msg.action === 'setPolish') {
+      setPolish(msg.enabled)
+      sendResponse?.({ok: true, polish})
     } else if (msg.action === 'status') {
-      sendResponse?.({open, theme, branches: branches.filter(b => !blank(b)).length})
+      sendResponse?.({open, theme, polish, branches: branches.filter(b => !blank(b)).length})
     }
   })
   document.addEventListener('click', event => {
@@ -1044,8 +1100,11 @@
     if(holdResetTimer){clearTimeout(holdResetTimer);holdResetTimer=null}
     $('#tools').hidden=true
     $('#tools').replaceChildren()
+    const scrim=$('#sheetScrim')
+    if(scrim){scrim.classList.remove('open');scrim.hidden=true}
     root.querySelector('.more[aria-expanded=true]')?.setAttribute('aria-expanded','false')
   }
+  $('#sheetScrim')?.addEventListener('click',closeMenu)
   root.addEventListener('pointerdown',e=>{
     if(!e.target.closest('#tools,.more')) closeMenu()
   })
@@ -1083,6 +1142,7 @@
     const topPos=Math.min(anchorRect.bottom-asideRect.top,Math.max(4,$('aside').clientHeight-232))
     tools.style.top=topPos+'px'
     tools.style.setProperty('--tools-origin',topPos<anchorRect.bottom-asideRect.top?'bottom right':'top right')
+    if(polish){const scrim=$('#sheetScrim');if(scrim){scrim.hidden=false;requestAnimationFrame(()=>scrim.classList.add('open'))}}
     tools.hidden=false
     const button = (id,text,action) => {
       const el = add(tools,'button',text)
@@ -1103,6 +1163,7 @@
     button('pin',b.pinned?'Unpin':'Pin',()=>{
       b.pinned=!b.pinned
       if(b.pinned) lastPinId=b.id
+      haptic(8)
       persist()
       render()
     })
@@ -1188,6 +1249,7 @@
             held=false
             holdTimer=null
             del.classList.remove('holding')
+            haptic(14)
             performDelete()
             return
           }
@@ -1295,7 +1357,13 @@
         const name=add(row,'span',title)
         if(!b.general && title!==(b.label || b.quote))
           add(name,'em',b.label || b.quote)
-        add(row,'small',waiting.has(b)?'…':b.history.length/2)
+        const replyCount=waiting.has(b)?'…':b.history.length/2
+        const badge=add(row,'small',replyCount)
+        const prevCount=lastCounts.get(b.id)
+        if(polish && prevCount!==undefined && prevCount!==replyCount && typeof replyCount==='number' && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+          badge.animate([{transform:'translateY(6px)',opacity:0,filter:'blur(1.5px)'},{transform:'none',opacity:1,filter:'blur(0)'}],{duration:220,easing:'cubic-bezier(0.23,1,0.32,1)'})
+        }
+        lastCounts.set(b.id,replyCount)
         row.title=title
         const more=add(entry,'button','','more')
         more.setAttribute('aria-label','Actions for '+title)
@@ -1389,9 +1457,13 @@
         }
         const copy=add(log,'button','Copy reply','copy')
         copy.onclick=async()=>{
-          try { await navigator.clipboard.writeText(content); copy.textContent='Copied ✓' }
+          try {
+            await navigator.clipboard.writeText(content)
+            copy.textContent=polish?'Copied':'Copied ✓'
+            if(polish){copy.classList.add('is-copied');haptic(10)}
+          }
           catch { copy.textContent='Select text to copy' }
-          setTimeout(()=>copy.textContent='Copy reply',1600)
+          setTimeout(()=>{copy.classList.remove('is-copied');copy.textContent='Copy reply'},1600)
         }
       }
     })
