@@ -26,10 +26,12 @@ window.panelRoot = null
 const attach = Element.prototype.attachShadow
 Element.prototype.attachShadow = function(o){ return window.panelRoot = attach.call(this, o) }
 window.__copied = []
+window.__writes = []
+window.__messages = []
 Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__copied.push(t) } } })
 window.__db = {
   'branch:/c/one': [
-    { id: 'b1', parent: null, title: 'Steam delays crust formation', quote: 'Steam delays crust formation', label: 'Steam delays crust formation', general: false, color: 'mint', folded: false, history: [
+    { id: 'b1', parent: null, title: '', quote: 'Blocks needed: \\\\(\\\\left\\\\lceil \\\\frac{\\\\text{File Size}}{\\\\text{Block Size}} \\\\right\\\\rceil = \\\\left\\\\lceil \\\\frac{300}{128} \\\\right\\\\rceil = 3\\\\) with a very long paragraph so wrapping regressions are caught immediately.', label: 'Blocks needed: \\\\(\\\\left\\\\lceil \\\\frac{\\\\text{File Size}}{\\\\text{Block Size}} \\\\right\\\\rceil = \\\\left\\\\lceil \\\\frac{300}{128} \\\\right\\\\rceil = 3\\\\) with a very long paragraph so wrapping regressions are caught immediately.', general: false, color: 'mint', folded: false, history: [
       { role: 'user', content: 'Why steam?' },
       { role: 'assistant', content: 'Steam keeps the surface flexible while rising.' }
     ]}
@@ -42,7 +44,7 @@ window.__db = {
   ]
 }
 window.chrome = {
-  runtime: { id: 'polish-test', getURL: p => '/' + p, onMessage: { addListener(fn){ window.__rx = fn } }, sendMessage: async () => ({ ok: true }) },
+  runtime: { id: 'polish-test', getURL: p => '/' + p, onMessage: { addListener(fn){ window.__rx = fn } }, sendMessage: async m => { window.__messages.push(m); return { ok: true } } },
   storage: {
     local: {
       get: async k => {
@@ -50,7 +52,7 @@ window.chrome = {
         if (typeof k === 'string') return { [k]: window.__db[k] }
         return { ...window.__db }
       },
-      set: async o => Object.assign(window.__db, o)
+      set: async o => { window.__writes.push(Object.keys(o)); Object.assign(window.__db, o) }
     },
     onChanged: { addListener(){} }
   }
@@ -170,6 +172,44 @@ async function run() {
     assert.match(closeAfter, /Close sidebar/, '#close tooltip must stay intact, got: ' + closeAfter)
     console.log('PASS #close tooltip intact (no blank white square)')
 
+    // Verify long branch title stays single-line truncated with no horizontal overflow
+    const titleFit = await ev(`(() => {
+      const nav = panelRoot.querySelector('nav')
+      const t = panelRoot.querySelector('.topic')
+      const sp = t.querySelector('span')
+      const cs = getComputedStyle(sp)
+      return {
+        h: t.getBoundingClientRect().height,
+        whiteSpace: cs.whiteSpace,
+        textWrapMode: cs.textWrapMode,
+        ellipsis: cs.textOverflow,
+        navOverflowX: nav.scrollWidth > nav.clientWidth
+      }
+    })()`)
+    assert.equal(titleFit.whiteSpace, 'nowrap', 'Branch title must stay nowrap')
+    assert.equal(titleFit.textWrapMode, 'nowrap', 'text-wrap shorthand must not reset text-wrap-mode')
+    assert.equal(titleFit.ellipsis, 'ellipsis')
+    assert.ok(titleFit.h <= 46, 'Single-line branch title must stay compact, got height ' + titleFit.h)
+    assert.equal(titleFit.navOverflowX, false, 'Sidebar nav must not overflow horizontally')
+    console.log('PASS long branch titles truncate to a single line with no horizontal overflow')
+
+    // Verify search-close X button keeps both strokes centered and has >= 32px hit target
+    await ev(`panelRoot.querySelector('#search').click()`)
+    await sleep(340)
+    const findClose = await ev(`(() => {
+      const b = panelRoot.querySelector('#find form button')
+      const r = b.getBoundingClientRect()
+      const bef = getComputedStyle(b, '::before')
+      const aft = getComputedStyle(b, '::after')
+      return { w: r.width, h: r.height, befPos: bef.position, aftPos: aft.position, aftInset: aft.inset }
+    })()`)
+    assert.ok(findClose.w >= 32 && findClose.h >= 32, 'Search close button must be >= 32x32')
+    assert.equal(findClose.befPos, 'static', 'Search close ::before must remain grid-centered')
+    assert.equal(findClose.aftPos, 'static', 'Search close ::after must remain grid-centered')
+    await ev(`panelRoot.querySelector('#find form button').click()`)
+    await sleep(120)
+    console.log('PASS search close X icon strokes stay centered at >= 32px')
+
     // Copy reply symbol replace morph (default on)
     await ev(`panelRoot.querySelector('.topic').click()`)
     await sleep(180)
@@ -179,22 +219,48 @@ async function run() {
     assert.equal(await ev(`panelRoot.querySelector('.copy').textContent`), 'Copied')
     console.log('PASS Copy reply symbol replace morph works by default')
 
-    // Floating popover #tools opens normally (frosted glass, no bottom half sheet)
+    // Floating popover #tools opens normally (frosted glass, no bottom half sheet, non-overlapping swatches)
     await ev(`panelRoot.querySelector('.more').click()`)
     await sleep(160)
     assert.equal(await ev(`panelRoot.querySelector('#tools').hidden`), false)
     assert.match(await ev(`getComputedStyle(panelRoot.querySelector('#tools')).backdropFilter`), /blur/)
+    const swatchCheck = await ev(`(() => {
+      const sw = [...panelRoot.querySelectorAll('#tools .swatch')]
+      const rects = sw.map(el => el.getBoundingClientRect())
+      const inset = getComputedStyle(sw[0], '::after').inset
+      let minGap = Infinity
+      for (let i = 1; i < rects.length; i++) minGap = Math.min(minGap, rects[i].left - rects[i - 1].right)
+      return { inset, minGap }
+    })()`)
+    assert.equal(swatchCheck.inset, '-3px')
+    assert.ok(swatchCheck.minGap >= 6, 'Swatch hit areas must not overlap, gap=' + swatchCheck.minGap)
     const ar = await ev(`(() => { const r = panelRoot.querySelector('aside').getBoundingClientRect(); return { x: Math.max(0, r.left), y: Math.max(0, r.top), width: r.width, height: r.height, scale: 1 } })()`)
     await maybeSnap('default-polish-dark.png', ar)
 
-    // SPA navigation mid-hold cancels hold-to-delete cleanly
+    // SPA navigation mid-hold cancels hold-to-delete, loads b2, and sends no deletion write for either chat
+    await ev(`window.__writes.length = 0; window.__messages.length = 0`)
     await ev(`panelRoot.querySelector('#delete').dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }))`)
     await sleep(180)
     assert.match(await ev(`panelRoot.querySelector('#delete').textContent`), /Deleting/)
     await ev(`history.pushState(null, '', '/c/two'); document.body.append(document.createElement('span'))`)
     await sleep(1200)
-    assert.equal(await ev(`window.__db['branch:/c/two'].length`), 1)
-    console.log('PASS SPA navigation mid-hold preserves /c/two branch')
+    await ev(`panelRoot.querySelector('#toggle').click()`)
+    await sleep(260)
+    const navResult = await ev(`({
+      ids: [...panelRoot.querySelectorAll('.topic')].map(el => el.dataset.id),
+      titles: [...panelRoot.querySelectorAll('.topic span')].map(el => el.childNodes[0]?.textContent || ''),
+      writes: window.__writes,
+      messages: window.__messages,
+      oneIds: window.__db['branch:/c/one'].map(b => b.id),
+      twoIds: window.__db['branch:/c/two'].map(b => b.id)
+    })`)
+    assert.deepEqual(navResult.ids, ['b2'], 'Panel must load /c/two branch b2 after SPA navigation')
+    assert.deepEqual(navResult.titles, ['Keep Safe After Nav'], 'Panel must render b2 title after SPA navigation')
+    assert.deepEqual(navResult.writes, [], 'No storage writes/deletions may fire after mid-hold navigation')
+    assert.deepEqual(navResult.messages, [], 'No unexpected runtime messages may fire after mid-hold navigation')
+    assert.deepEqual(navResult.oneIds, ['b1'])
+    assert.deepEqual(navResult.twoIds, ['b2'])
+    console.log('PASS SPA navigation mid-hold loads b2 and preserves both conversations')
 
     assert.deepEqual(errors, [], 'Runtime errors: ' + errors.join(' | '))
     assert.deepEqual(warnings, [], 'Runtime warnings: ' + warnings.join(' | '))
