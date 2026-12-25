@@ -291,9 +291,11 @@
   @keyframes mfCopyPop{0%{transform:scale(0.94);filter:blur(1px)}60%{transform:scale(1.03);filter:blur(0)}100%{transform:scale(1)}}
   /* Adaptive semantic scrollbar */
   nav{scrollbar-color:color-mix(in srgb,var(--muted) 42%,transparent) transparent}
-  /* Generous tap targets (never touch #close::after which owns the tooltip) */
-  :is(.more,.fold,.swatch,#find form button){position:relative}
-  :is(.more,.fold,.swatch,#find form button)::after{content:'';position:absolute;inset:-6px}
+  /* Generous tap targets (never touch #close::after or #find form button::after which draw UI) */
+  :is(.more,.fold,.swatch){position:relative}
+  :is(.more,.fold)::after{content:'';position:absolute;inset:-6px}
+  .swatch::after{content:'';position:absolute;inset:-3px}
+  #find form button{flex:0 0 32px;width:32px;height:32px}
   #close{min-width:36px;min-height:36px}
   #rail button{width:40px;height:40px}
   @media(prefers-reduced-motion:reduce){
