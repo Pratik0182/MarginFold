@@ -10,6 +10,10 @@
   <a href="https://github.com/Pratik0182/MarginFold/issues">Issues</a>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/demo.gif" width="720" alt="MarginFold demo showing tangent follow-ups anchored in a sidebar branch and searched later">
+</p>
+
 ## Installation
 
 | Browser | Link |
