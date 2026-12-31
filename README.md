@@ -13,6 +13,7 @@
   <a href="https://chromewebstore.google.com/detail/hdmhiomjlmdclioabcaodhekpiglbfik">Chrome / Chromium</a> |
   <a href="https://chromewebstore.google.com/detail/hdmhiomjlmdclioabcaodhekpiglbfik">Brave / Edge</a> |
   <a href="https://github.com/Pratik0182/MarginFold/releases/latest">Manual ZIP</a> |
+  <a href="https://www.youtube.com/watch?v=XJT6GvyDJoc">Video</a> |
   <a href="docs/usage.md">Guide</a> |
   <a href="docs/privacy.md">Privacy</a> |
   <a href="https://github.com/Pratik0182/MarginFold/issues">Issues</a>
