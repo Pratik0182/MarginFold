@@ -132,7 +132,7 @@ async function availableModels(signal,needsImages,excluded){
     .sort((a,b)=>b.context_length-a.context_length).slice(0,2)
 }
 
-async function attempt(messages,signal,send,record,additionTarget,images,jsonMode=true) {
+async function attempt(messages,signal,send,record,additionTarget,images,jsonMode=true,hasCurrentImages=images.length>0) {
   const controller=new AbortController()
   const large=jsonBytes(messages)>280000
   let timer,reader
@@ -216,17 +216,22 @@ async function attempt(messages,signal,send,record,additionTarget,images,jsonMod
         const punctuation=additionTarget.match(/[.!?]$/)?.[0] || ''
         answer=additionTarget.slice(0,additionTarget.length-punctuation.length)+' — '+addition.replace(/[.!?]$/,'')+punctuation
       }
-    }else if(mode==='missing' || (!images.length && !webQuery(messages.at(-1).content) &&
+    }else if(mode==='missing' || (!hasCurrentImages && !webQuery(messages.at(-1).content) &&
       (mode==='lookup' || requiresSourceValue(messages.at(-1).content)))){
       const value=answer
       const normalize=text=>text.normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim()
       const needle=normalize(value)
-      const supported=mode!=='missing' && needle && messages.slice(1).some(message=>{
-        if(message.role!=='user') return false
+      const escapeRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+      const leadBound=needle && /[\p{L}\p{N}]/u.test(needle[0]) ? '(?<![\\p{L}\\p{N}])' : ''
+      const trailBound=needle && /[\p{L}\p{N}]/u.test(needle.at(-1)) ? '(?![\\p{L}\\p{N}])' : ''
+      const matcher=needle ? new RegExp(leadBound+escapeRe(needle)+trailBound,'u') : null
+      const supported=mode!=='missing' && Boolean(matcher) && messages.slice(1,-1).some(message=>{
         let ref
         try{ref=JSON.parse(message.content)}catch{}
-        const sources=Array.isArray(ref?.context) ? ref.context.map(turn=>turn.content) : [ref?.quotedReply ?? ref?.passage ?? message.content]
-        return sources.some(source=>typeof source==='string' && normalize(source).includes(needle))
+        const sources=Array.isArray(ref?.context) ? ref.context.map(turn=>turn.content)
+          : ref && ('quotedReply' in ref || 'passage' in ref) ? [ref.quotedReply ?? ref.passage]
+          : message.role==='user' || message.role==='assistant' ? [message.content] : []
+        return sources.some(source=>typeof source==='string' && matcher.test(normalize(source)))
       })
       answer=supported ? value : 'I can’t confirm that detail from the loaded conversation.'
     }else if(!['reply','lookup'].includes(mode) || !answer.trim()) throw Error('Incomplete answer')
@@ -440,6 +445,7 @@ async function runModel(request,signal,send) {
     scope.conversation.filter(turn=>turn.role==='user').flatMap(turn=>
       imageUrls(turn).map(url=>({url,question:turn.content.slice(0,500)})))).slice(-olderSlots) : []
   images.push(...current.map(url=>({url})))
+  const hasCurrentImages=current.length>0
   // Keep room for encoded images and the gateway request envelope.
   const budget=Math.min(contextBytes,4000000-jsonBytes(images)-4096)
   let messages=fitPrompt(request,budget,additionTarget)
@@ -447,7 +453,7 @@ async function runModel(request,signal,send) {
   send({reset:true,stage:'Preparing reply...'})
   async function generate(){
     try{
-      return await attempt(messages,signal,send,record,additionTarget,images)
+      return await attempt(messages,signal,send,record,additionTarget,images,true,hasCurrentImages)
     }catch(error){
       const size=jsonBytes(messages)
       signal.throwIfAborted()
@@ -461,7 +467,7 @@ async function runModel(request,signal,send) {
         if(!images.length && size>fallbackBytes) messages=fitPrompt(request,fallbackBytes,additionTarget)
         send({reset:true,stage:'Retrying reply…'})
       }else throw error
-      return attempt(messages,signal,send,record,additionTarget,images)
+      return attempt(messages,signal,send,record,additionTarget,images,true,hasCurrentImages)
     }
   }
   try{
@@ -480,7 +486,7 @@ async function runModel(request,signal,send) {
         send({reset:true,stage:'Switching free models…'})
         try{
           answer=await attempt(fitPrompt(request,modelBudget,additionTarget),signal,send,record,additionTarget,
-            images,model.supported_parameters.includes('response_format'))
+            images,model.supported_parameters.includes('response_format'),hasCurrentImages)
           break
         }catch(retryError){
           signal.throwIfAborted()
