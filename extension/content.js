@@ -376,13 +376,14 @@
       if(n.nodeValue.trim() && !n.parentElement.closest('code,pre,.formula')) nodes.push(n)
     }
     let idx=0
+    const maxAnimatedWords=120
     for(const node of nodes){
       const frag=document.createDocumentFragment()
       const parts=node.nodeValue.split(/(\s+)/)
       for(const part of parts){
         if(!part) continue
         if(/^\s+$/.test(part)){frag.append(part);continue}
-        if(!reduce && idx>=startFrom){
+        if(!reduce && idx>=startFrom && (idx-startFrom)<maxAnimatedWords){
           const sp=document.createElement('span')
           sp.className='mf-word'
           sp.style.setProperty('--wd',Math.min((idx-startFrom)*26,400)+'ms')
@@ -1624,19 +1625,25 @@
     }
   }
 
+  function clearJobPaint(job){
+    if(job?.paint){clearTimeout(job.paint);job.paint=null}
+  }
   function requestAnswer(b,job,prompt) {
     return new Promise((resolve,reject)=>{
       const port = chrome.runtime.connect({name:'branch'})
       job.cancel = () => {
+        clearJobPaint(job)
         port.disconnect()
         reject(Error('Stopped. Your question is ready to edit.'))
       }
       port.onDisconnect.addListener(()=>{
+        clearJobPaint(job)
         const message = available() ? chrome.runtime.lastError?.message : reconnect
         reject(Error(message || 'Background connection closed. Please retry.'))
       })
       port.onMessage.addListener(msg=>{
         if (msg.reset) {
+          clearJobPaint(job)
           job.answer=''
           job.source=''
           if(active===b && open) $('#stream')?.classList.remove('live')
@@ -1667,6 +1674,7 @@
           }
         }
         if (msg.done || msg.error) {
+          clearJobPaint(job)
           if (msg.error) reject(Error(msg.error))
           else resolve(job.answer.trim())
           port.disconnect()
@@ -1709,13 +1717,23 @@
       if(!await persist(storageKey,list)) throw Error('Save failed. Your question is kept in this tab.')
       if (job.stopped) throw Error('Stopped.')
       const answer = await requestAnswer(b,job,prompt)
+      const prevAttachments=attachments.get(b)
+      const prevReplyTo=b.replyTo
+      const turnStart=b.history.length
       b.history.push({role:'user',content:question,...(images.length?{images}:{}),...(quoted?{replyTo:b.replyTo}:{})},
         {role:'assistant',content:answer,source:job.source,...(job.sources?.length?{sources:job.sources}:{}),
           elapsedMs:job.elapsedMs ?? performance.now()-job.started,turnId})
       attachments.delete(b)
       delete b.question
       delete b.replyTo
-      await persist(storageKey,list)
+      const saved=await persist(storageKey,list)
+      if(!saved){
+        b.history.splice(turnStart,2)
+        b.question=question
+        if(prevReplyTo!==undefined) b.replyTo=prevReplyTo
+        if(prevAttachments?.length) attachments.set(b,prevAttachments)
+        throw Error('Reply received, but saving locally failed. Free storage space and retry.')
+      }
     } catch (err) {
       errors.set(b,err.message)
     } finally {
@@ -1734,7 +1752,10 @@
     const next = pageKey()
     if (key === next) return
     closeMenu()
-    for (const job of waiting.values()) job.cancel()
+    for (const job of waiting.values()) {
+      clearJobPaint(job)
+      job.cancel()
+    }
     saveError=''
     errors.clear()
     lastCounts.clear()
@@ -1759,6 +1780,7 @@
     const list=branches, base=snapshots.get(list)
     const idle=()=>base && base===snapshots.get(branches) && list===branches &&
       !pendingSaves && !waiting.size && !saveError && !branches.some(blank) &&
+      !branches.some(item=>attachments.get(item)?.length || loadingAttachments.has(item)) &&
       !root.activeElement?.matches('iframe') && $('#tools').hidden && key===pageKey()
     if(!idle()) return
     const saved=await readBranches(key)
