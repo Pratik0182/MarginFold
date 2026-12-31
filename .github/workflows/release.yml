@@ -1,0 +1,56 @@
+name: Release packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify tag matches manifest version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $manifest = (Get-Content extension/manifest.json -Raw | ConvertFrom-Json).version
+          $pkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($tag -ne $manifest -or $tag -ne $pkg) {
+            throw "Version mismatch: tag=$tag manifest=$manifest package.json=$pkg"
+          }
+      - name: Worker and routing tests
+        run: npm run test:unit
+      - name: Headless Chrome regression tests
+        run: npm run test:keyboard
+      - name: Surface polish and SPA navigation tests
+        run: npm run test:polish
+      - name: Build store packages
+        run: npm run build
+      - name: Validate Firefox package
+        shell: pwsh
+        run: |
+          $ver = (Get-Content extension/manifest.json -Raw | ConvertFrom-Json).version
+          npx --yes addons-linter "dist/MarginFold-firefox-v$ver.zip" --min-manifest-version 3 --output text
+      - name: Upload release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag dist/*.zip --clobber
+          } else {
+            gh release create $tag dist/*.zip --title "MarginFold $($tag.TrimStart('v'))" --generate-notes --latest
+          }

@@ -24,8 +24,10 @@ jobs:
         with:
           node-version: '24'
       - name: Worker and routing tests
-        run: node --test tests/worker.test.js tests/routing.test.cjs
+        run: npm run test:unit
       - name: Headless Chrome regression tests
-        run: node tests/keyboard.test.cjs
+        run: npm run test:keyboard
       - name: Surface polish, tooltip, and SPA navigation tests
-        run: node tests/polish.test.cjs
+        run: npm run test:polish
+      - name: Build Chromium and Firefox packages
+        run: npm run build
