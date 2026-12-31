@@ -262,10 +262,10 @@ async function run() {
     assert.deepEqual(navResult.twoIds, ['b2'])
     console.log('PASS SPA navigation mid-hold loads b2 and preserves both conversations')
 
-    // Malformed fallback selector + invalid data:image URL do not crash rendering
+    // Malformed fallback selector + invalid data:image URL + missing turn content do not crash rendering
     await ev(`window.__db['branch:/c/two'] = [
       { id: 'b2', parent: null, title: 'Safe Fallback', quote: 'Beta', label: 'Beta', fallback: 'div[[[invalid', index: 0, offset: 0, color: 'blue', folded: false, history: [
-        { role: 'user', content: 'Check image', images: ['data:image/png;base64,not-valid-base64!!!', 'data:image/png;base64,YQ=='] },
+        { role: 'user', content: undefined, images: ['data:image/png;base64,not-valid-base64!!!', 'data:image/png;base64,YQ=='] },
         { role: 'assistant', content: 'Handled.' }
       ]}
     ]`)

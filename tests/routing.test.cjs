@@ -339,14 +339,31 @@ test('saveChanges rejects malformed deltas, immutable overrides, and self-parent
  await assert.rejects(save(key,'not-an-array'),/Invalid branch update/)
  await assert.rejects(save(key,[{id:'b',create:{id:'wrong',history:[]}}]),/Invalid branch entry/)
  await assert.rejects(save(key,[{id:'s',create:{id:'s',parent:'s',history:[]}}]),/Branch tree changed/)
+ await assert.rejects(save(key,[{id:'a',fields:{parent:'b'}},{id:'b',create:{id:'b',parent:'a',history:[]}}]),/Branch tree changed/)
+ await assert.rejects(save(key,[{id:'a',append:[null]}]),/Invalid branch history entry/)
+ await assert.rejects(save(key,[{id:'a',append:[{role:'system',content:'x'}]}]),/Invalid branch history entry/)
+ await assert.rejects(save(key,[{id:'a',append:[{role:'user',content:123}]}]),/Invalid branch history entry/)
  const protoField=JSON.parse('{"__proto__":{"polluted":true},"id":"hacked","history":null,"color":"blue"}')
- await save(key,[{id:'a',fields:protoField,unset:['id','history'],append:[]}])
+ await save(key,[{id:'a',fields:protoField,unset:['id','history'],append:[{role:'user',content:'ok'}]}])
  const row=(await db.get())[key][0]
  assert.equal(row.id,'a')
  assert.equal(Array.isArray(row.history),true)
+ assert.equal(row.history.length,2)
  assert.equal(row.color,'blue')
  assert.equal(({}).polluted,undefined)
  assert.equal(Object.getPrototypeOf(row).polluted,undefined)
+})
+test('SSE stream skips malformed non-JSON data lines and port ignores null messages',async()=>{
+ const body='data: not-json-keepalive\n\ndata: {"model":"actual-free","choices":[{"delta":{"content":"{\\"mode\\":\\"reply\\",\\"answer\\":\\"Good\\"}"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'
+ const api=fixture(async()=>new Response(body))
+ const answers=[]
+ await api.runModel(req,new AbortController().signal,m=>{if(m.answer)answers.push(m.answer)})
+ assert.deepEqual(answers,['Good'])
+ const onConn=api.onConnect()
+ let handler
+ const port={name:'branch',sender:{tab:{id:1},frameId:0,url:'https://chatgpt.com/c/one'},onDisconnect:{addListener(){}},onMessage:{addListener(fn){handler=fn}},postMessage(){throw Error('disconnected')}}
+ onConn(port)
+ await handler(null)
 })
 test('worker message listener enforces top-frame ChatGPT origin and safe keys across SPA navigation',async()=>{
  const api=fixture()
