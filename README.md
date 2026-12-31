@@ -46,12 +46,11 @@ MarginFold opens a side panel beside your ChatGPT conversation so clarifying que
 1. **Chrome, Brave, Edge, Arc, Opera, Vivaldi:** Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/hdmhiomjlmdclioabcaodhekpiglbfik).
 2. **Manual (unpacked):** Download the latest ZIP from [GitHub Releases](https://github.com/Pratik0182/MarginFold/releases/latest), unzip it, open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked** pointing to the `extension` folder.
 
-## Testing
+## Testing & Packaging
 
 ```bash
-node --test tests/worker.test.js tests/routing.test.cjs
-node tests/keyboard.test.cjs
-node tests/polish.test.cjs
+npm test
+npm run build
 ```
 
 ## Privacy & Permissions
