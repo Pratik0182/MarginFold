@@ -169,11 +169,13 @@ async function attempt(messages,signal,send,record,additionTarget,images,jsonMod
       throw Error('HTTP '+res.status)
     }
     reader=res.body.pipeThrough(new TextDecoderStream()).getReader()
+    const maxStreamChars=1000000
     let answer='',buffer='',complete=false,ended=false
     while(!ended){
       const {done,value}=await reader.read()
       if(value) arm()
       buffer+=done?'\n':value
+      if(buffer.length>maxStreamChars) throw Error('Response too large')
       const lines=buffer.split('\n')
       buffer=lines.pop()
       for(const line of lines){
@@ -193,7 +195,10 @@ async function attempt(messages,signal,send,record,additionTarget,images,jsonMod
         if(!record.model && event.model) record.model=String(event.model).slice(0,120)
         const choice=event.choices?.[0]
         const chunk=choice?.delta?.content
-        if(typeof chunk==='string' && chunk) answer+=chunk
+        if(typeof chunk==='string' && chunk){
+          answer+=chunk
+          if(answer.length>maxStreamChars) throw Error('Response too large')
+        }
         if(choice?.finish_reason==='stop') complete=true
         if(choice?.finish_reason==='length') throw Error('Output limit')
         if(choice?.finish_reason==='content_filter'){record.http=403;throw Error('Blocked')}
@@ -300,21 +305,33 @@ async function findWebSources(query,signal){
   })
   if(!response.ok) throw Error('Web search returned HTTP '+response.status)
   const body=await response.text()
-  const packets=response.headers.get('content-type')?.includes('event-stream')
-    ? body.split(/\r?\n/).filter(line=>line.startsWith('data:')).map(line=>JSON.parse(line.slice(5)))
-    : [JSON.parse(body)]
+  if(body.length>2000000) throw Error('Web search response too large')
+  const packets=[]
+  if(response.headers.get('content-type')?.includes('event-stream')){
+    for(const line of body.split(/\r?\n/)){
+      if(!line.startsWith('data:')) continue
+      const data=line.slice(5).trim()
+      if(!data || data==='[DONE]') continue
+      try{packets.push(JSON.parse(data))}catch{}
+    }
+  }else{
+    packets.push(JSON.parse(body))
+  }
   const seen=new Set()
   const sources=[]
   for(const packet of packets){
     if(packet.error || packet.result?.isError) throw Error('Web search unavailable')
     for(const entry of packet.result?.content || []){
       if(entry.type!=='text' || typeof entry.text!=='string') continue
-      for(const result of entry.text.split(/^Title:\s*/m).slice(1)){
-        const match=/^([^\r\n]+)\r?\nURL:\s*(https?:\/\/[^\s<>]+)[\s\S]*?^Highlights:\s*([\s\S]+)/m.exec(result)
-        if(!match || seen.has(match[2])) continue
-        seen.add(match[2])
+      for(const block of entry.text.split(/\r?\n---\r?\n/)){
+        const match=/^\s*Title:\s*([^\r\n]+)\r?\nURL:\s*(https?:\/\/[^\s<>]+)[\s\S]*?\r?\nHighlights:\s*([\s\S]+)/.exec(block)
+        if(!match) continue
+        let parsedUrl
+        try{parsedUrl=new URL(match[2])}catch{continue}
+        if(!['http:','https:'].includes(parsedUrl.protocol) || seen.has(parsedUrl.href)) continue
+        seen.add(parsedUrl.href)
         const excerpt=match[3].replace(/\r?\n---\s*$/,'').trim()
-        if(excerpt) sources.push({title:match[1].trim().slice(0,200),url:match[2],excerpt:excerpt.slice(0,10500)})
+        if(excerpt) sources.push({title:match[1].trim().slice(0,200),url:parsedUrl.href,excerpt:excerpt.slice(0,10500)})
         if(sources.length===4) return sources
       }
     }
