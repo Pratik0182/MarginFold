@@ -262,6 +262,83 @@ async function run() {
     assert.deepEqual(navResult.twoIds, ['b2'])
     console.log('PASS SPA navigation mid-hold loads b2 and preserves both conversations')
 
+    // Malformed fallback selector + invalid data:image URL do not crash rendering
+    await ev(`window.__db['branch:/c/two'] = [
+      { id: 'b2', parent: null, title: 'Safe Fallback', quote: 'Beta', label: 'Beta', fallback: 'div[[[invalid', index: 0, offset: 0, color: 'blue', folded: false, history: [
+        { role: 'user', content: 'Check image', images: ['data:image/png;base64,not-valid-base64!!!', 'data:image/png;base64,YQ=='] },
+        { role: 'assistant', content: 'Handled.' }
+      ]}
+    ]`)
+    await ev(`window.dispatchEvent(new Event('focus'))`)
+    await sleep(220)
+    await ev(`panelRoot.querySelector('.topic').click()`)
+    await sleep(160)
+    const imgCount = await ev(`panelRoot.querySelectorAll('.sent-images img').length`)
+    assert.equal(imgCount, 1, 'Invalid non-base64 data:image URL must be filtered out')
+    console.log('PASS malformed fallback selector ignored and invalid image data URL filtered')
+
+    // Unsent image attachments prevent focus reload from replacing the live branch
+    await ev(`(async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 8
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+      const data = new DataTransfer()
+      data.items.add(new File([blob], 'unsent.png', { type: 'image/png' }))
+      const f = panelRoot.querySelector('#composer iframe').contentDocument.querySelector('textarea')
+      f.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, cancelable: true }))
+      for (let i = 0; i < 40 && !panelRoot.querySelector('.attachment-preview img'); i++) {
+        await new Promise(r => setTimeout(r, 25))
+      }
+      window.__db['branch:/c/two'] = [
+        { id: 'b2', parent: null, title: 'Mutated From Other Tab', quote: 'Beta', label: 'Beta', index: 0, offset: 0, color: 'blue', folded: false, history: [] }
+      ]
+      window.dispatchEvent(new Event('focus'))
+    })()`)
+    await sleep(220)
+    const attachGuard = await ev(`({
+      previewCount: panelRoot.querySelectorAll('.attachment-preview img').length,
+      title: panelRoot.querySelector('.topic span')?.childNodes[0]?.textContent || ''
+    })`)
+    assert.equal(attachGuard.previewCount, 1, 'Focus reload must keep unsent image preview')
+    assert.equal(attachGuard.title, 'Safe Fallback', 'Focus reload must not clobber branch with unsent attachment')
+    await ev(`panelRoot.querySelector('.remove-image')?.click()`)
+    await sleep(80)
+    console.log('PASS focus reload preserves unsent image attachments')
+
+    // Failed final persist after receiving answer surfaces error & preserves question
+    await ev(`(() => {
+      let failSave = false
+      window.chrome.runtime.sendMessage = async m => {
+        if (failSave) return { ok: false, error: 'Quota exceeded' }
+        return { ok: true }
+      }
+      window.chrome.runtime.connect = () => {
+        let onMsg
+        return {
+          onDisconnect: { addListener(){} },
+          onMessage: { addListener(fn){ onMsg = fn } },
+          disconnect(){},
+          postMessage(){
+            failSave = true
+            setTimeout(() => {
+              onMsg?.({ chunk: 'Generated reply' })
+              onMsg?.({ done: true })
+            }, 30)
+          }
+        }
+      }
+      const f = panelRoot.querySelector('#composer iframe').contentDocument.querySelector('textarea')
+      f.value = 'Keep this question on save error'
+      f.dispatchEvent(new Event('input'))
+      panelRoot.querySelector('#composer form').requestSubmit()
+    })()`)
+    await sleep(280)
+    const saveErrText = await ev(`panelRoot.querySelector('.error')?.textContent || ''`)
+    assert.match(saveErrText, /saving locally failed/i, 'Final save failure must surface a visible branch error')
+    const restoredVal = await ev(`panelRoot.querySelector('#composer iframe')?.contentDocument?.querySelector('textarea')?.value || ''`)
+    assert.equal(restoredVal, 'Keep this question on save error', 'Unsaved question must remain editable after failed save')
+    console.log('PASS final save failure surfaces error and preserves question')
+
     assert.deepEqual(errors, [], 'Runtime errors: ' + errors.join(' | '))
     assert.deepEqual(warnings, [], 'Runtime warnings: ' + warnings.join(' | '))
     console.log('ALL SURFACE POLISH & REGRESSION CHECKS PASSED (0 errors, 0 warnings)')

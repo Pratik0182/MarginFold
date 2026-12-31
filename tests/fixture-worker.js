@@ -8,7 +8,7 @@ const messages=chrome.runtime.onMessage
 chrome.runtime.onMessage={addListener(fn){saveHandler=fn}}
 const fixtureMessage=chrome.runtime.sendMessage
 chrome.runtime.sendMessage=msg=>msg.save ? new Promise(resolve=>{
-  saveHandler(msg,{tab:{},url:'https://chatgpt.com/c/test'},resolve)
+  saveHandler(msg,{tab:{},frameId:0,url:'https://chatgpt.com'+location.pathname},resolve)
 }) : fixtureMessage(msg)
 const storage=chrome.storage.local
 const readFixture=storage.get

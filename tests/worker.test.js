@@ -29,6 +29,8 @@ test('toolbar opens the popup and selection menu only sends commands to the curr
   }
   require(folder+'worker.js')
   menu({menuItemId:'branch-reply'},{id:5})
+  menu({menuItemId:'branch-reply'},undefined)
+  menu({menuItemId:'branch-reply'},{})
   assert.deepEqual(calls,[[5,{reply:true}]])
 })
 

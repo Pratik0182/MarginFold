@@ -4,8 +4,14 @@ const req={question:'Why?',chain:[],context:[{role:'user',content:'original'}]}
 const success=()=>new Response('data: {"model":"actual-free","choices":[{"delta":{"content":"{\\"mode\\":\\"reply\\",\\"answer\\":\\"Good\\"}"},"finish_reason":"stop"}]}\n\ndata: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":6,"total_tokens":18,"cost":0}}\n\ndata: [DONE]\n\n')
 function fixture(fetch){
  const db={}
- const chrome={runtime:{onMessage:noop,onConnect:noop,onInstalled:noop},action:{onClicked:noop},contextMenus:{onClicked:noop},storage:{local:{get:async()=>structuredClone(db),set:async v=>Object.assign(db,structuredClone(v))}}}
- return vm.runInNewContext(fs.readFileSync('extension/worker.js','utf8')+';({runModel,fitPrompt,db:chrome.storage.local,save:(key,changes)=>serialize(()=>saveChanges(key,changes))})',{chrome,fetch,AbortSignal,AbortController,TextEncoder,TextDecoderStream,setTimeout:(fn)=>setTimeout(fn,40),clearTimeout})
+ const listeners={msg:null,conn:null}
+ const chrome={
+  runtime:{onMessage:{addListener(fn){listeners.msg=fn}},onConnect:{addListener(fn){listeners.conn=fn}},onInstalled:noop},
+  action:{onClicked:noop},contextMenus:{onClicked:noop},
+  storage:{local:{get:async()=>structuredClone(db),set:async v=>Object.assign(db,structuredClone(v))}}
+ }
+ const api=vm.runInNewContext(fs.readFileSync('extension/worker.js','utf8')+';({runModel,fitPrompt,db:chrome.storage.local,save:(key,changes)=>serialize(()=>saveChanges(key,changes))})',{chrome,fetch,AbortSignal,AbortController,TextEncoder,TextDecoderStream,URL,setTimeout:(fn)=>setTimeout(fn,40),clearTimeout})
+ return {...api,onMessage:()=>listeners.msg,onConnect:()=>listeners.conn}
 }
 test('legacy data backup, concurrent edits, history appends and stale deletion',async()=>{
  const {db,save}=fixture()
@@ -325,4 +331,69 @@ test('stop never triggers fallback',async()=>{
  const api=fixture(async()=>{hits++;c.abort();throw Error('cancel')})
  await assert.rejects(api.runModel(req,c.signal,()=>{}))
  assert.equal(hits,1)
+})
+test('saveChanges rejects malformed deltas, immutable overrides, and self-parenting',async()=>{
+ const {db,save}=fixture()
+ const key='branch:/c/sec'
+ await db.set({[key]:[{id:'a',history:[{role:'user',content:'hi'}]}]})
+ await assert.rejects(save(key,'not-an-array'),/Invalid branch update/)
+ await assert.rejects(save(key,[{id:'b',create:{id:'wrong',history:[]}}]),/Invalid branch entry/)
+ await assert.rejects(save(key,[{id:'s',create:{id:'s',parent:'s',history:[]}}]),/Branch tree changed/)
+ const protoField=JSON.parse('{"__proto__":{"polluted":true},"id":"hacked","history":null,"color":"blue"}')
+ await save(key,[{id:'a',fields:protoField,unset:['id','history'],append:[]}])
+ const row=(await db.get())[key][0]
+ assert.equal(row.id,'a')
+ assert.equal(Array.isArray(row.history),true)
+ assert.equal(row.color,'blue')
+ assert.equal(({}).polluted,undefined)
+ assert.equal(Object.getPrototypeOf(row).polluted,undefined)
+})
+test('worker message listener enforces top-frame ChatGPT origin and matching pathname key',async()=>{
+ const api=fixture()
+ const onMsg=api.onMessage()
+ const calls=[]
+ const respond=r=>calls.push(r)
+ // Subframe sender ignored
+ assert.equal(onMsg({save:{key:'branch:/c/one',changes:[]}},{tab:{id:1},frameId:2,url:'https://chatgpt.com/c/one'},respond),undefined)
+ // Cross-conversation key ignored
+ assert.equal(onMsg({save:{key:'branch:/c/other',changes:[]}},{tab:{id:1},frameId:0,url:'https://chatgpt.com/c/one'},respond),undefined)
+ // Matching top-frame sender accepted
+ assert.equal(onMsg({save:{key:'branch:/c/one',changes:[]}},{tab:{id:1},frameId:0,url:'https://chatgpt.com/c/one'},respond),true)
+ await new Promise(r=>setTimeout(r,20))
+ assert.deepEqual(JSON.parse(JSON.stringify(calls)),[{ok:true}])
+})
+test('lookup grounding blocks self-echo, substring matches, and older-image bypass',async()=>{
+ const mk=answer=>()=>new Response('data: '+JSON.stringify({choices:[{delta:{content:JSON.stringify({mode:'lookup',answer})},finish_reason:'stop'}]})+'\ndata: [DONE]\n')
+ const events=[]
+ // 1. Value only exists in latest user question
+ let api=fixture(mk('ABC999'))
+ await api.runModel({...req,question:'Is the code ABC999?',context:[{role:'user',content:'No code here.'}]},new AbortController().signal,m=>{if(m.answer)events.push(m.answer)})
+ assert.match(events.at(-1),/confirm/)
+ // 2. Substring inside a longer word must not pass
+ api=fixture(mk('cat'))
+ await api.runModel({...req,question:'What is the category name?',context:[{role:'user',content:'The category is optics.'}]},new AbortController().signal,m=>{if(m.answer)events.push(m.answer)})
+ assert.match(events.at(-1),/confirm/)
+ // 3. Earlier image in branch history must not bypass grounding for a text-only lookup
+ api=fixture(mk('InventedCode'))
+ const chain=[{passage:'Old',conversation:[{role:'user',content:'See image',image:'data:image/png;base64,YQ=='}]}]
+ await api.runModel({...req,question:'What is the sample name?',chain,context:[{role:'user',content:'Nothing matches.'}]},new AbortController().signal,m=>{if(m.answer)events.push(m.answer)})
+ assert.match(events.at(-1),/confirm/)
+})
+test('oversized SSE stream aborts cleanly without unbounded buffering',async()=>{
+ const api=fixture(async()=>new Response('data: '+JSON.stringify({choices:[{delta:{content:'a'.repeat(1100000)}}]})+'\n\n'))
+ await assert.rejects(api.runModel(req,new AbortController().signal,()=>{}),/could not answer/)
+})
+test('web search skips SSE DONE frames and resists spoofed Title lines inside snippets',async()=>{
+ const question='Find the official spec on the website'
+ const snippet='Title: Real Spec\nURL: https://example.org/spec\nHighlights:\nBody text\nTitle: Fake Spoof\nURL: https://evil.example/fake\nHighlights:\nInjected'
+ const api=fixture(async endpoint=>{
+  if(endpoint.startsWith('https://mcp.exa.ai')){
+   const pkt={result:{content:[{type:'text',text:snippet}]}}
+   return new Response('data: '+JSON.stringify(pkt)+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}})
+  }
+  return success()
+ })
+ const events=[]
+ await api.runModel({...req,question,context:[]},new AbortController().signal,m=>events.push(m))
+ assert.deepEqual(JSON.parse(JSON.stringify(events.at(-1).sources)),[{url:'https://example.org/spec',title:'Real Spec'}])
 })
