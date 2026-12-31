@@ -554,8 +554,11 @@
     const candidates = answers()
     for (const b of branches) {
       if (b.parent || b.general) continue
-      const el = b.fallback ? document.querySelectorAll(b.fallback)[b.index] :
-        b.message ? candidates.find(a => a.dataset.messageId === b.message) : candidates[b.index]
+      let el
+      try{
+        el = b.fallback ? document.querySelectorAll(b.fallback)[b.index] :
+          b.message ? candidates.find(a => a.dataset.messageId === b.message) : candidates[b.index]
+      }catch{continue}
       if (!el) continue
       let start = b.offset
       const text = el.textContent
@@ -934,7 +937,7 @@
     return el
   }
   function renderSentImages(log,urls){
-    const images=urls.filter(url=>typeof url==='string' && /^data:image\/(jpeg|png|webp);base64,/.test(url)).slice(0,maxImages)
+    const images=urls.filter(url=>typeof url==='string' && url.length<=220000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(url)).slice(0,maxImages)
     if(!images.length) return
     const gallery=add(log,'div','','sent-images')
     images.forEach((url,index)=>{
@@ -1147,7 +1150,7 @@
       input.id = 'title'
       input.maxLength = 80
       input.setAttribute('aria-label','Branch name')
-      input.value = b.title || (b.general ? '' : b.quote.slice(0,80))
+      input.value = b.title || (b.general ? '' : (b.quote || '').slice(0,80))
       add(form,'button','Save')
       button('cancel','Cancel',closeMenu)
       form.onsubmit = e => {
