@@ -26,3 +26,5 @@ MarginFold is a zero-bundler Manifest V3 browser extension (Chrome, Brave, Edge,
 
 - Release & store publishing: [release-extension](.agents/skills/release-extension/SKILL.md)
 - UI & browser verification: [verify-ui](.agents/skills/verify-ui/SKILL.md)
+- Store screenshots & assets: [store-screenshots](.agents/skills/store-screenshots/SKILL.md)
+- Security & reliability review: [security-review](.agents/skills/security-review/SKILL.md)

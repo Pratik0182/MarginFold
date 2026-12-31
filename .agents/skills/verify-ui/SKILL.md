@@ -16,13 +16,14 @@ description: >-
 
 ## Verification Steps
 
-1. Run the headless Chrome CDP suites:
+1. For bug fixes, define a **machine-checkable assertion** (computed style, DOM attribute, bounding rect, or storage write check) and confirm it fails before the fix and passes after.
+2. Run the headless Chrome CDP suites:
    ```bash
    npm run test:keyboard
    npm run test:polish
    ```
-   Confirm exit code `0`, `0` runtime errors, and `0` runtime warnings.
-2. Verify affected edge cases when applicable:
+   Confirm exit code `0`, `0` runtime errors, and `0` runtime warnings. Set `PREVIEW=1` to save visual screenshots to the temp directory and inspect them when changing layout, icons, or animations.
+3. Verify affected edge cases when applicable:
    - Both **Dark** and **Light** themes via the popup toggle.
    - Single-line truncation on long branch titles (no horizontal overflow).
    - Tooltip rendering on `#close` and icon alignment on `#find form button`.
