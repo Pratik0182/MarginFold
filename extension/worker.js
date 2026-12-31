@@ -56,11 +56,27 @@ function sameData(a,b,depth=0){
   if(depth>20 || !a || !b || typeof a!=='object' || typeof b!=='object') return false
   return Object.keys(a).length===Object.keys(b).length && Object.keys(a).every(k=>Object.prototype.hasOwnProperty.call(b,k) && sameData(a[k],b[k],depth+1))
 }
+function rowVersion(value){
+  const canonical=v=>Array.isArray(v)?'['+v.map(x=>x===undefined?'null':canonical(x)).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v)
+  const s=canonical(value)
+  let h1=0xdeadbeef,h2=0x41c6ce57
+  for(let i=0;i<s.length;i++){
+    const c=s.charCodeAt(i)
+    h1=Math.imul(h1^c,2654435761)
+    h2=Math.imul(h2^c,1597334677)
+  }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909)
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909)
+  return s.length+':'+(h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0')
+}
 const immutableFieldKeys=new Set(['__proto__','constructor','prototype','id','history'])
 async function saveChanges(key,changes){
   if(typeof key!=='string' || !key.startsWith('branch:/')) throw Error('Invalid branch key.')
-  if(!Array.isArray(changes) || changes.length>200) throw Error('Invalid branch update.')
-  if(jsonBytes(changes)>5000000) throw Error('Branch update is too large to save.')
+  if(!Array.isArray(changes) || changes.length>5000) throw Error('Invalid branch update.')
+  const nonRemovals=changes.filter(c=>!(isPlainObject(c) && c.remove!==undefined))
+  if(nonRemovals.length>200) throw Error('Invalid branch update.')
+  const hasObjectRemoval=changes.some(c=>isPlainObject(c) && isPlainObject(c.remove))
+  if(jsonBytes(hasObjectRemoval ? changes : nonRemovals)>5000000) throw Error('Branch update is too large to save.')
   const backup='backup-9.6:'+key
   const marker='saved-9.7:'+key
   const saved=await chrome.storage.local.get([key,marker])
@@ -72,8 +88,12 @@ async function saveChanges(key,changes){
     const {id,create,fields,remove,append,unset}=change
     const row=byId.get(id)
     if(remove!==undefined){
-      if(!isPlainObject(remove)) throw Error('Invalid branch removal.')
-      if(row && !sameData(row,remove)) throw Error('Branch changed in another tab. Refresh before deleting.')
+      if(typeof remove==='string'){
+        if(!remove || remove.length>64) throw Error('Invalid branch removal.')
+        if(row && rowVersion(row)!==remove) throw Error('Branch changed in another tab. Refresh before deleting.')
+      }else if(isPlainObject(remove)){
+        if(row && !sameData(row,remove)) throw Error('Branch changed in another tab. Refresh before deleting.')
+      }else throw Error('Invalid branch removal.')
       byId.delete(id)
     }else if(create!==undefined){
       if(!isPlainObject(create) || create.id!==id || !Array.isArray(create.history)) throw Error('Invalid branch entry.')
@@ -108,8 +128,13 @@ async function saveChanges(key,changes){
 chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
   const senderUrl=trustedChatGPTSender(sender)
   if(!senderUrl) return
-  if(msg?.save && msg.save.key==='branch:'+senderUrl.pathname){
-    serialize(()=>saveChanges(msg.save.key,msg.save.changes)).then(()=>respond({ok:true}),e=>respond({error:e.message}))
+  if(msg?.save){
+    const key=msg.save.key
+    if(typeof key!=='string' || !/^branch:\/[^\x00-\x1f?#]*$/.test(key) || /(?:^|\/)\.\.(?:\/|$)/.test(key)){
+      respond({error:'Invalid branch key.'})
+      return true
+    }
+    serialize(()=>saveChanges(key,msg.save.changes)).then(()=>respond({ok:true}),e=>respond({error:e.message}))
     return true
   }
 })
