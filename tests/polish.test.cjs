@@ -129,7 +129,7 @@ async function run() {
       source: `
         window.__saved = {}; window.__sent = [];
         window.chrome = {
-          runtime: { getManifest: () => ({ version: '1.1.0' }) },
+          runtime: { getManifest: () => ({ version: '1.1.1' }) },
           storage: { local: {
             get: async k => {
               if (Array.isArray(k)) { const o = {}; for (const x of k) o[x] = window.__saved[x]; return o }
