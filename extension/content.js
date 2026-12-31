@@ -1586,11 +1586,15 @@
   }
 
   // Diff against this tab's last snapshot, never against another tab's newer data.
-  async function persist(storageKey=key,list=branches) {
-    if(!available()) return false
-    const next=snapshot(list.filter(b=>!blank(b)))
+  async function persist(storageKey=key,list=branches,onFail=null) {
+    if(!available()){if(onFail) onFail();return false}
     const prior=saves.get(list)
-    const write=async()=>saveSnapshot(storageKey,list,next)
+    const write=async()=>{
+      const next=snapshot(list.filter(b=>!blank(b)))
+      const ok=await saveSnapshot(storageKey,list,next)
+      if(!ok && onFail) onFail()
+      return ok
+    }
     const pending=prior ? prior.then(write,write) : write()
     saves.set(list,pending)
     pendingSaves++
@@ -1742,14 +1746,14 @@
       attachments.delete(b)
       delete b.question
       delete b.replyTo
-      const saved=await persist(storageKey,list)
-      if(!saved){
+      const rollback=()=>{
         b.history.splice(turnStart,2)
         b.question=question
         if(prevReplyTo!==undefined) b.replyTo=prevReplyTo
         if(prevAttachments?.length) attachments.set(b,prevAttachments)
-        throw Error('Reply received, but saving locally failed. Free storage space and retry.')
       }
+      const saved=await persist(storageKey,list,rollback)
+      if(!saved) throw Error('Reply received, but saving locally failed. Free storage space and retry.')
     } catch (err) {
       errors.set(b,err.message)
     } finally {
