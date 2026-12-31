@@ -114,12 +114,25 @@ async function saveChanges(key,changes){
       }
       if(append!==undefined){
         if(!Array.isArray(append)) throw Error('Invalid branch history update.')
-        if(append.length) row.history.push(...append)
+        for(const entry of append){
+          if(!isPlainObject(entry) || typeof entry.content!=='string' ||
+            (entry.role!==undefined && entry.role!=='user' && entry.role!=='assistant'))
+            throw Error('Invalid branch history entry.')
+          row.history.push(safeCopy(entry))
+        }
       }
     }else throw Error('Branch deleted in another tab. Refresh this page.')
   }
   const list=[...byId.values()]
-  if(list.some(b=>b.parent && (b.parent===b.id || !byId.has(b.parent)))) throw Error('Branch tree changed. Refresh before saving.')
+  for(const b of list){
+    const seen=new Set([b.id])
+    let cur=b.parent
+    while(cur){
+      if(!byId.has(cur) || seen.has(cur)) throw Error('Branch tree changed. Refresh before saving.')
+      seen.add(cur)
+      cur=byId.get(cur).parent
+    }
+  }
   const update={[key]:list}
   if(!saved[marker]) update[marker]=true
   if(original) update[backup]=original
@@ -208,7 +221,8 @@ async function attempt(messages,signal,send,record,additionTarget,images,jsonMod
         const data=line.slice(5).trim()
         if(!data) continue
         if(data==='[DONE]'){complete=true;ended=true;break}
-        const event=JSON.parse(data)
+        let event
+        try{event=JSON.parse(data)}catch{continue}
         if(event.usage){
           const {prompt_tokens,completion_tokens,total_tokens,cost}=event.usage
           if(Number.isFinite(prompt_tokens)) record.input=prompt_tokens
@@ -560,11 +574,14 @@ async function runModel(request,signal,send) {
 chrome.runtime.onConnect.addListener(port=>{
   if(port.name!=='branch' || !trustedChatGPTSender(port.sender)) return
   const abort=new AbortController()
-  const send=data=>{if(!abort.signal.aborted) port.postMessage(data)}
+  const send=data=>{
+    if(abort.signal.aborted) return
+    try{port.postMessage(data)}catch{abort.abort()}
+  }
   port.onDisconnect.addListener(()=>abort.abort())
   let started=false
   port.onMessage.addListener(async msg=>{
-    if(started || typeof msg.question!=='string' || !msg.question.trim()) return
+    if(started || typeof msg?.question!=='string' || !msg.question.trim()) return
     started=true
     const pulse=setInterval(()=>send({alive:true}),12000)
     try {
