@@ -1458,7 +1458,7 @@
         }
       }
     })
-    if (waiting.has(b)) {
+    if (waiting.has(b) && !waiting.get(b).saving) {
       const job = waiting.get(b)
       renderQuotedAnswer(log,log,quotedAnswer(b,b.replyTo))
       renderSentImages(log,job.images)
@@ -1740,6 +1740,7 @@
       const prevAttachments=attachments.get(b)
       const prevReplyTo=b.replyTo
       const turnStart=b.history.length
+      job.saving=true
       b.history.push({role:'user',content:question,...(images.length?{images}:{}),...(quoted?{replyTo:b.replyTo}:{})},
         {role:'assistant',content:answer,source:job.source,...(job.sources?.length?{sources:job.sources}:{}),
           elapsedMs:job.elapsedMs ?? performance.now()-job.started,turnId})
@@ -1747,6 +1748,7 @@
       delete b.question
       delete b.replyTo
       const rollback=()=>{
+        job.saving=false
         b.history.splice(turnStart,2)
         b.question=question
         if(prevReplyTo!==undefined) b.replyTo=prevReplyTo
