@@ -259,8 +259,8 @@ async function attempt(messages,signal,send,record,additionTarget,images,jsonMod
         let ref
         try{ref=JSON.parse(message.content)}catch{}
         const sources=Array.isArray(ref?.context) ? ref.context.map(turn=>turn.content)
-          : ref && ('quotedReply' in ref || 'passage' in ref) ? [ref.quotedReply ?? ref.passage]
-          : message.role==='user' || message.role==='assistant' ? [message.content] : []
+          : ref && typeof ref==='object' && ('quotedReply' in ref || 'passage' in ref) ? [ref.quotedReply ?? ref.passage]
+          : message.role==='user' ? [message.content] : []
         return sources.some(source=>typeof source==='string' && matcher.test(normalize(source)))
       })
       answer=supported ? value : 'I can’t confirm that detail from the loaded conversation.'
