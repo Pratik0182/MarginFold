@@ -305,11 +305,20 @@ async function run() {
     await sleep(80)
     console.log('PASS focus reload preserves unsent image attachments')
 
-    // Failed final persist after receiving answer surfaces error & preserves question
+    // Failed final persist after receiving answer surfaces error, preserves question, and keeps queued saves clean
     await ev(`(() => {
-      let failSave = false
+      window.__queuedWrites = []
+      window.__finalSavePending = false
+      let postSeen = false
+      let failedOnce = false
       window.chrome.runtime.sendMessage = async m => {
-        if (failSave) return { ok: false, error: 'Quota exceeded' }
+        window.__queuedWrites.push(JSON.parse(JSON.stringify(m)))
+        if (postSeen && !failedOnce) {
+          failedOnce = true
+          window.__finalSavePending = true
+          await new Promise(r => setTimeout(r, 120))
+          return { ok: false, error: 'Quota exceeded' }
+        }
         return { ok: true }
       }
       window.chrome.runtime.connect = () => {
@@ -319,7 +328,7 @@ async function run() {
           onMessage: { addListener(fn){ onMsg = fn } },
           disconnect(){},
           postMessage(){
-            failSave = true
+            postSeen = true
             setTimeout(() => {
               onMsg?.({ chunk: 'Generated reply' })
               onMsg?.({ done: true })
@@ -332,12 +341,25 @@ async function run() {
       f.dispatchEvent(new Event('input'))
       panelRoot.querySelector('#composer form').requestSubmit()
     })()`)
-    await sleep(280)
+    // Wait until ask()'s final save is actively in flight, then queue a pin mutation
+    await ev(`(async () => {
+      for (let i = 0; i < 40 && !window.__finalSavePending; i++) await new Promise(r => setTimeout(r, 10))
+      if (!window.__finalSavePending) throw Error('Expected final save to enter pending state')
+      panelRoot.querySelector('.more')?.click()
+      panelRoot.querySelector('#tools #pin')?.click()
+    })()`)
+    await sleep(360)
     const saveErrText = await ev(`panelRoot.querySelector('.error')?.textContent || ''`)
     assert.match(saveErrText, /saving locally failed/i, 'Final save failure must surface a visible branch error')
     const restoredVal = await ev(`panelRoot.querySelector('#composer iframe')?.contentDocument?.querySelector('textarea')?.value || ''`)
     assert.equal(restoredVal, 'Keep this question on save error', 'Unsaved question must remain editable after failed save')
-    console.log('PASS final save failure surfaces error and preserves question')
+    const queuedAppends = await ev(`(() => {
+      const last = window.__queuedWrites.at(-1)?.save?.changes?.[0]
+      return { pinned: last?.fields?.pinned, appendLen: last?.append?.length || 0 }
+    })()`)
+    assert.equal(queuedAppends.pinned, true, 'Queued pin action should succeed after rollback')
+    assert.equal(queuedAppends.appendLen, 0, 'Queued save after failed reply must not persist rolled-back turns')
+    console.log('PASS final save failure surfaces error, preserves question, and prevents ghost turns in queued saves')
 
     assert.deepEqual(errors, [], 'Runtime errors: ' + errors.join(' | '))
     assert.deepEqual(warnings, [], 'Runtime warnings: ' + warnings.join(' | '))

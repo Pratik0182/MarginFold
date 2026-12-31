@@ -10,7 +10,7 @@ function fixture(fetch){
   action:{onClicked:noop},contextMenus:{onClicked:noop},
   storage:{local:{get:async()=>structuredClone(db),set:async v=>Object.assign(db,structuredClone(v))}}
  }
- const api=vm.runInNewContext(fs.readFileSync('extension/worker.js','utf8')+';({runModel,fitPrompt,db:chrome.storage.local,save:(key,changes)=>serialize(()=>saveChanges(key,changes))})',{chrome,fetch,AbortSignal,AbortController,TextEncoder,TextDecoderStream,URL,setTimeout:(fn)=>setTimeout(fn,40),clearTimeout})
+ const api=vm.runInNewContext(fs.readFileSync('extension/worker.js','utf8')+';({runModel,fitPrompt,rowVersion,db:chrome.storage.local,save:(key,changes)=>serialize(()=>saveChanges(key,changes))})',{chrome,fetch,AbortSignal,AbortController,TextEncoder,TextDecoderStream,URL,setTimeout:(fn)=>setTimeout(fn,40),clearTimeout})
  return {...api,onMessage:()=>listeners.msg,onConnect:()=>listeners.conn}
 }
 test('legacy data backup, concurrent edits, history appends and stale deletion',async()=>{
@@ -348,21 +348,35 @@ test('saveChanges rejects malformed deltas, immutable overrides, and self-parent
  assert.equal(({}).polluted,undefined)
  assert.equal(Object.getPrototypeOf(row).polluted,undefined)
 })
-test('worker message listener enforces top-frame ChatGPT origin and matching pathname key',async()=>{
+test('worker message listener enforces top-frame ChatGPT origin and safe keys across SPA navigation',async()=>{
  const api=fixture()
  const onMsg=api.onMessage()
  const calls=[]
  const respond=r=>calls.push(r)
  // Subframe sender ignored
  assert.equal(onMsg({save:{key:'branch:/c/one',changes:[]}},{tab:{id:1},frameId:2,url:'https://chatgpt.com/c/one'},respond),undefined)
- // Cross-conversation key ignored
- assert.equal(onMsg({save:{key:'branch:/c/other',changes:[]}},{tab:{id:1},frameId:0,url:'https://chatgpt.com/c/one'},respond),undefined)
- // Matching top-frame sender accepted
- assert.equal(onMsg({save:{key:'branch:/c/one',changes:[]}},{tab:{id:1},frameId:0,url:'https://chatgpt.com/c/one'},respond),true)
+ // Malformed or traversal key rejected with error
+ assert.equal(onMsg({save:{key:'branch:/c/../other',changes:[]}},{tab:{id:1},frameId:0,url:'https://chatgpt.com/c/one'},respond),true)
+ // Queued save from prior chat pathname accepted from top-frame ChatGPT sender
+ assert.equal(onMsg({save:{key:'branch:/c/one',changes:[]}},{tab:{id:1},frameId:0,url:'https://chatgpt.com/c/two'},respond),true)
  await new Promise(r=>setTimeout(r,20))
- assert.deepEqual(JSON.parse(JSON.stringify(calls)),[{ok:true}])
+ assert.deepEqual(JSON.parse(JSON.stringify(calls)),[{error:'Invalid branch key.'},{ok:true}])
 })
-test('lookup grounding blocks self-echo, substring matches, and older-image bypass',async()=>{
+test('deleting a 201-node subtree or >5MB branch succeeds with compact removal tokens and preserves stale check',async()=>{
+ const {db,save,rowVersion}=fixture()
+ const key='branch:/c/big'
+ const nodes=Array.from({length:201},(_,i)=>({id:'n'+i,parent:i?'n0':null,history:[]}))
+ await db.set({[key]:nodes})
+ const wrongToken=rowVersion({...nodes[0],title:'modified'})
+ await assert.rejects(save(key,[{id:'n0',remove:wrongToken}]),/changed/)
+ await save(key,nodes.map(row=>({id:row.id,remove:rowVersion(row)})))
+ assert.deepEqual((await db.get())[key],[])
+ const huge={id:'big1',history:[{role:'user',content:'x'.repeat(5200000)}]}
+ await db.set({[key]:[huge]})
+ await save(key,[{id:'big1',remove:rowVersion(huge)}])
+ assert.deepEqual((await db.get())[key],[])
+})
+test('lookup grounding blocks self-echo, substring matches, primitive JSON, assistant guesses, and older-image bypass',async()=>{
  const mk=answer=>()=>new Response('data: '+JSON.stringify({choices:[{delta:{content:JSON.stringify({mode:'lookup',answer})},finish_reason:'stop'}]})+'\ndata: [DONE]\n')
  const events=[]
  // 1. Value only exists in latest user question
@@ -377,6 +391,16 @@ test('lookup grounding blocks self-echo, substring matches, and older-image bypa
  api=fixture(mk('InventedCode'))
  const chain=[{passage:'Old',conversation:[{role:'user',content:'See image',image:'data:image/png;base64,YQ=='}]}]
  await api.runModel({...req,question:'What is the sample name?',chain,context:[{role:'user',content:'Nothing matches.'}]},new AbortController().signal,m=>{if(m.answer)events.push(m.answer)})
+ assert.match(events.at(-1),/confirm/)
+ // 4. Primitive JSON in prior message must not throw TypeError
+ api=fixture(mk('42'))
+ const primChain=[{passage:'Context',conversation:[{role:'user',content:'42'},{role:'assistant',content:'true'}]}]
+ await api.runModel({...req,question:'What is the code?',chain:primChain,context:[{role:'user',content:'Nothing matches.'}]},new AbortController().signal,m=>{if(m.answer)events.push(m.answer)})
+ assert.equal(events.at(-1),'42')
+ // 5. Prior unquoted assistant guess must not ground a factual lookup
+ api=fixture(mk('GuessedCode'))
+ const guessChain=[{passage:'Context',conversation:[{role:'assistant',content:'Example only: your sample might be GuessedCode.'}]}]
+ await api.runModel({...req,question:'What is the sample name?',chain:guessChain,context:[{role:'user',content:'Nothing matches.'}]},new AbortController().signal,m=>{if(m.answer)events.push(m.answer)})
  assert.match(events.at(-1),/confirm/)
 })
 test('oversized SSE stream aborts cleanly without unbounded buffering',async()=>{
