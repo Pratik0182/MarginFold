@@ -304,7 +304,7 @@
   </style>
   <div id="selectionBar"><button id="reply" hidden>↳ Reply in MarginFold</button></div>
   <div id="rail" hidden>
-    <button id="toggle" aria-label="Open sidebar"><img width="24" height="24" alt="" src="${chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <button id="toggle" aria-label="Open sidebar"><img width="24" height="24" alt=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="2" y="2" width="20" height="20" rx="5"/>
         <path d="M8 3v18"/><path class="arrow" d="m16 9-3 3 3 3"/>
       </svg></button>
@@ -317,7 +317,7 @@
         <rect x="2" y="2" width="20" height="20" rx="5"/>
         <path d="M8 3v18"/><path class="arrow" d="m13 9 3 3-3 3"/>
       </svg>
-    </button><img width="24" height="24" alt="" style="display:block;flex:none" src="${chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'}"><strong>MarginFold</strong></header>
+    </button><img width="24" height="24" alt="" style="display:block;flex:none"><strong>MarginFold</strong></header>
     <div id="actions">
       <button id="new">New branch</button>
       <button id="search" aria-expanded="false">Search branches</button>
@@ -330,6 +330,9 @@
     <div id="composer"></div>
   </aside>`
   const $ = s => root.querySelector(s)
+  const iconUrl=chrome.runtime.getURL?.('icons/48.png') || 'extension/icons/48.png'
+  $('#toggle img').src=iconUrl
+  $('aside header img').src=iconUrl
   $('#new').prepend($('#railNew svg').cloneNode(true))
   $('#search').prepend($('#railSearch svg').cloneNode(true))
   const reply = $('#reply')
@@ -613,6 +616,7 @@
     }catch{}
   }
   function mathText(parent,text){
+    if(typeof text!=='string') text=String(text??'')
     let cursor=0
     for(const match of text.matchAll(pattern)){
       const block=!!(match[1]||match[2])
