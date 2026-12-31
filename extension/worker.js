@@ -34,42 +34,81 @@ function serialize(task){
   writes=result.catch(()=>{})
   return result
 }
-function sameData(a,b){
-  if(a===b) return true
-  if(!a || !b || typeof a!=='object' || typeof b!=='object') return false
-  return Object.keys(a).length===Object.keys(b).length && Object.keys(a).every(k=>sameData(a[k],b[k]))
+const forbiddenKeys=new Set(['__proto__','constructor','prototype'])
+const isPlainObject=value=>Boolean(value) && typeof value==='object' && !Array.isArray(value)
+const isSafeKey=key=>typeof key==='string' && key.length>0 && !forbiddenKeys.has(key)
+function safeCopy(obj,blocked=forbiddenKeys){
+  const out={}
+  for(const k of Object.keys(obj)){
+    if(isSafeKey(k) && !blocked.has(k)) out[k]=obj[k]
+  }
+  return out
 }
+function trustedChatGPTSender(sender){
+  if(!sender?.tab || sender.frameId!==0) return null
+  try{
+    const parsed=new URL(sender.url)
+    return parsed.origin==='https://chatgpt.com' ? parsed : null
+  }catch{return null}
+}
+function sameData(a,b,depth=0){
+  if(a===b) return true
+  if(depth>20 || !a || !b || typeof a!=='object' || typeof b!=='object') return false
+  return Object.keys(a).length===Object.keys(b).length && Object.keys(a).every(k=>Object.prototype.hasOwnProperty.call(b,k) && sameData(a[k],b[k],depth+1))
+}
+const immutableFieldKeys=new Set(['__proto__','constructor','prototype','id','history'])
 async function saveChanges(key,changes){
+  if(typeof key!=='string' || !key.startsWith('branch:/')) throw Error('Invalid branch key.')
+  if(!Array.isArray(changes) || changes.length>200) throw Error('Invalid branch update.')
+  if(jsonBytes(changes)>5000000) throw Error('Branch update is too large to save.')
   const backup='backup-9.6:'+key
   const marker='saved-9.7:'+key
   const saved=await chrome.storage.local.get([key,marker])
-  const rows=saved[key] || []
+  const rows=Array.isArray(saved[key]) ? saved[key] : []
   const original=rows.length && !saved[marker] ? JSON.parse(JSON.stringify(rows)) : null
   const byId=new Map(rows.map(row=>[row.id,row]))
   for(const change of changes){
+    if(!isPlainObject(change) || typeof change.id!=='string' || !change.id) throw Error('Invalid branch change.')
     const {id,create,fields,remove,append,unset}=change
     const row=byId.get(id)
-    if(remove){
+    if(remove!==undefined){
+      if(!isPlainObject(remove)) throw Error('Invalid branch removal.')
       if(row && !sameData(row,remove)) throw Error('Branch changed in another tab. Refresh before deleting.')
       byId.delete(id)
-    }else if(create){
-      if(!row) byId.set(id,create)
+    }else if(create!==undefined){
+      if(!isPlainObject(create) || create.id!==id || !Array.isArray(create.history)) throw Error('Invalid branch entry.')
+      if(!row) byId.set(id,safeCopy(create))
     }else if(row){
-      Object.assign(row,fields)
-      for(const name of unset) if(sameData(row[name],change.previous[name])) delete row[name]
-      if(append.length) row.history.push(...append)
+      if(!Array.isArray(row.history)) throw Error('Stored branch history is corrupted.')
+      if(fields!==undefined){
+        if(!isPlainObject(fields)) throw Error('Invalid branch fields.')
+        Object.assign(row,safeCopy(fields,immutableFieldKeys))
+      }
+      if(unset!==undefined){
+        if(!Array.isArray(unset)) throw Error('Invalid branch field removal.')
+        const prev=isPlainObject(change.previous) ? change.previous : {}
+        for(const name of unset){
+          if(!isSafeKey(name) || immutableFieldKeys.has(name)) continue
+          if(sameData(row[name],prev[name])) delete row[name]
+        }
+      }
+      if(append!==undefined){
+        if(!Array.isArray(append)) throw Error('Invalid branch history update.')
+        if(append.length) row.history.push(...append)
+      }
     }else throw Error('Branch deleted in another tab. Refresh this page.')
   }
   const list=[...byId.values()]
-  if(list.some(b=>b.parent && !byId.has(b.parent))) throw Error('Branch tree changed. Refresh before saving.')
+  if(list.some(b=>b.parent && (b.parent===b.id || !byId.has(b.parent)))) throw Error('Branch tree changed. Refresh before saving.')
   const update={[key]:list}
   if(!saved[marker]) update[marker]=true
   if(original) update[backup]=original
   await chrome.storage.local.set(update)
 }
 chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
-  if(!sender.tab || !sender.url?.startsWith('https://chatgpt.com/'))return
-  if(msg.save && msg.save.key?.startsWith('branch:/')){
+  const senderUrl=trustedChatGPTSender(sender)
+  if(!senderUrl) return
+  if(msg?.save && msg.save.key==='branch:'+senderUrl.pathname){
     serialize(()=>saveChanges(msg.save.key,msg.save.changes)).then(()=>respond({ok:true}),e=>respond({error:e.message}))
     return true
   }
@@ -471,7 +510,7 @@ async function runModel(request,signal,send) {
   }
 }
 chrome.runtime.onConnect.addListener(port=>{
-  if(port.name!=='branch' || !port.sender?.tab || !port.sender.url?.startsWith('https://chatgpt.com/')) return
+  if(port.name!=='branch' || !trustedChatGPTSender(port.sender)) return
   const abort=new AbortController()
   const send=data=>{if(!abort.signal.aborted) port.postMessage(data)}
   port.onDisconnect.addListener(()=>abort.abort())
@@ -489,7 +528,7 @@ chrome.runtime.onConnect.addListener(port=>{
   })
 })
 chrome.contextMenus.onClicked.addListener((info,tab) => {
-  if (info.menuItemId !== 'branch-reply') return
+  if (info.menuItemId !== 'branch-reply' || !tab?.id) return
   chrome.tabs.sendMessage(tab.id,{reply:true}).catch(() => {
     chrome.action.setBadgeText({tabId:tab.id,text:'F5'})
     chrome.action.setTitle({tabId:tab.id,title:'Refresh ChatGPT to enable MarginFold'})
