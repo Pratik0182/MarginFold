@@ -40,15 +40,17 @@ Create and manage follow-up threads anchored to selected passages in ChatGPT.
 | `https://ai-gateway.kilo.ai/*` | Sends user-initiated follow-ups with conversation context and attached images. |
 | `https://mcp.exa.ai/*` | Retrieves public sources for user-requested web lookups. |
 | Remote code | JavaScript, styles, fonts, and renderers ship in the archive. The remote endpoint returns model data rendered as text, Markdown and math. |
-| User data | Disclose website content and personal communications. Prompts and chat content may also contain personal information. Review the current dashboard categories against the actual data flow before certifying. |
-| Privacy policy URL | Update the [public MarginFold privacy policy](https://gist.github.com/Pratik0182/d4fa972a064ce2dce3074031b3e5f33a) with the [source policy](../PRIVACY-POLICY.md) before submitting this build. |
+| User data | Disclose **Website content** on Chrome Web Store and Microsoft Edge Add-ons (`websiteContent` required and `searchTerms` optional on Firefox AMO). Prompts and chat content sent when clicking **Ask** go to Kilo; explicit web lookups go to Exa. |
+| Privacy policy URL | `https://github.com/Pratik0182/MarginFold/blob/main/docs/privacy.md` (full policy: [PRIVACY-POLICY.md](../PRIVACY-POLICY.md)). |
 | Reviewer test steps | Open a ChatGPT conversation and highlight a sentence in an answer. Choose Reply in MarginFold and send a question. Use Reply beneath the answer to quote it in the same branch. Highlight part of the answer to create a child branch. Try attaching a sample image, asking to search the web for an official source, and reopening a saved branch from Search branches. |
 
 ## Upload files
 
-- **Extension ZIP** · `MarginFold-v1.1.0.zip` from the repository root, with `manifest.json` at its root.
-- **Store icon** · [128 × 128 PNG](icon.png).
-- **Screenshots** · five 1280 × 800 images, in listing order
+- **Extension ZIPs** · Run `npm run build` to write reproducible archives to `dist/` (`manifest.json` at archive root):
+  - **Chrome / Brave / Edge / Opera:** `dist/MarginFold-vX.Y.Z.zip`
+  - **Firefox (AMO):** `dist/MarginFold-firefox-vX.Y.Z.zip` (run `npm run lint:firefox` first)
+- **Store icon** · [128 × 128 PNG](icon.png) for Chrome Web Store; [300 × 300 PNG](edge-logo-300.png) for Microsoft Edge Add-ons and Firefox AMO.
+- **Screenshots** · five 1280 × 800 images (JPG/PNG for Chrome & Firefox; **PNG required** for Microsoft Edge Add-ons), in listing order
   1. [Keep your place in long chats](01-anchored-reply.jpg)
   2. [Go deeper without scrolling back](02-nested-branches.jpg)
   3. [Organize side threads cleanly](03-organize-branches.jpg)
@@ -56,7 +58,7 @@ Create and manage follow-up threads anchored to selected passages in ChatGPT.
   5. [Control everything from your toolbar](05-toolbar-and-themes.jpg)
 - **Small promo tile** · [440 × 280](promo.jpg).
 - **Marquee banner** · [1400 × 560](marquee.jpg).
-- **Promo video** · Chrome Web Store accepts a **YouTube URL only** (not direct `.mp4` uploads). Upload `showcase-video/marginfold-showcase.mp4` as Unlisted or Public on YouTube and paste that link under **Store listing → Graphic assets**.
+- **Promo video** · YouTube URL: `https://www.youtube.com/watch?v=XJT6GvyDJoc`
 
 The screenshots use the current extension UI with fictional demonstration content. [Branch search preview](search-demo.jpg) is available for the README and support materials.
 
